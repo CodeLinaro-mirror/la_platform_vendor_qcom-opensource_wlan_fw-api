@@ -4411,6 +4411,9 @@ typedef struct {
 
     A_UINT32 max_uhr_ctdma_ap_peers;
 
+    /* Total number of elements in the target remote peer pool for P-X peer support.*/
+    A_UINT32 remote_peer_pool_size;
+
     /* Followed by next TLVs:
      *     WMI_DMA_RING_CAPABILITIES          dma_ring_caps[];
      *     wmi_spectral_bin_scaling_params    wmi_bin_scaling_params[];
