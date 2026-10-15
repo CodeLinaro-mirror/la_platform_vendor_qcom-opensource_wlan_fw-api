@@ -969,6 +969,14 @@ enum htt_dbg_ext_stats_type {
      */
     HTT_DBG_EXT_STATS_PHY_DPD_TPC_DEBUG = 87,
 
+    /** HTT_DBG_EXT_STATS_RX_EXT
+     * PARAMS:
+     *   - No Params
+     * RESP MSG:
+     *   - htt_stats_rx_ext
+     */
+    HTT_DBG_EXT_STATS_RX_EXT = 88,
+
 
     /* keep this last */
     HTT_DBG_NUM_EXT_STATS = 256,
@@ -19367,5 +19375,57 @@ typedef struct {
 
 /*===================== End PHY DPD/TPC Debug stats ==================== } */
 
+
+
+/*===================== RX EXT Debug stats ==================== } */
+
+/* ================= dword_rx_params ================= */
+#define HTT_STATS_RX_EXT_MCS_M           0x000000FF
+#define HTT_STATS_RX_EXT_MCS_S           0
+#define HTT_STATS_GET_RX_EXT_MCS(word) \
+    (((word) & HTT_STATS_RX_EXT_MCS_M) >> HTT_STATS_RX_EXT_MCS_S)
+
+#define HTT_STATS_RX_EXT_RX_PREAMB_M     0x0000FF00
+#define HTT_STATS_RX_EXT_RX_PREAMB_S     8
+#define HTT_STATS_GET_RX_EXT_RX_PREAMB(word) \
+    (((word) & HTT_STATS_RX_EXT_RX_PREAMB_M) >> HTT_STATS_RX_EXT_RX_PREAMB_S)
+
+#define HTT_STATS_RX_EXT_BW_M            0x00FF0000
+#define HTT_STATS_RX_EXT_BW_S            16
+#define HTT_STATS_GET_RX_EXT_BW(word) \
+    (((word) & HTT_STATS_RX_EXT_BW_M) >> HTT_STATS_RX_EXT_BW_S)
+
+#define HTT_RX_PDEV_STATS_RXEVM_MAX_PILOTS_PER_NSS_EXT 64
+typedef struct {
+    htt_tlv_hdr_t tlv_hdr;
+
+    struct {
+        /* RX LAST PACKET INFO
+         *
+         * BIT [7 : 0]   :- RX MCS for last rcvd packet
+         * BIT [15 : 8]  :- RX preamble type for last rcvd packet
+         * BIT [23 : 16] :- RX BW for last rcvd packet
+         * BIT [31 : 24] :- reserved
+         */
+        union {
+            A_UINT32 dword_rx_params;
+            struct {
+                A_UINT32
+                     mcs            :8,
+                     rx_preamb      :8,
+                     bw             :8,
+                     rsvd           :8;
+            };
+        };
+
+        A_UINT32 nss;
+        A_INT32 rssi_comb_in_dBm;
+        A_INT8 rx_pilot_evm_dB[HTT_RX_PDEV_STATS_NUM_SPATIAL_STREAMS][HTT_RX_PDEV_STATS_RXEVM_MAX_PILOTS_PER_NSS_EXT];
+
+    } last_pkt_info;
+
+} htt_stats_rx_ext_tlv;
+
+/*===================== End RX EXT Debug stats ==================== } */
 
 #endif /* __HTT_STATS_H__ */
