@@ -2701,6 +2701,14 @@ typedef struct {
                          rsvd2               : 2;  /* [31:30] */
         };
     };
+    /* number of mpdu success */
+    A_UINT32 mpdu_success;
+    /* number of mpdu tried */
+    A_UINT32 mpdu_tried;
+    /* number of data packet losses (no ACK) */
+    A_UINT32 mpdu_failed;
+    /* number of long data pkt retries */
+    A_UINT32 ppdu_ack_failure;
 } htt_stats_peer_details_tlv;
 /* preserve old name alias for new name consistent with the tag name */
 typedef htt_stats_peer_details_tlv htt_peer_details_tlv;
@@ -9522,6 +9530,9 @@ typedef enum {
 #define HTT_TX_SOUNDING_DUR_MU_FB_HISTOGRAM 5
 #define HTT_TX_SOUNDING_HISTOGRAM_BIN_SIZE  250
 
+#define HTT_TX_TXBF_MIMO_IP_ITER_MAX 15
+
+
 #define HTT_TX_SOUNDING_STATS_WIFI_VERSION_M 0x0000000f
 #define HTT_TX_SOUNDING_STATS_WIFI_VERSION_S 0
 
@@ -9754,6 +9765,23 @@ typedef struct {
         };
         A_UINT32 wifi_version__word;
     };
+
+    /** Total number of sequences with iterative pre-coder enabled. */
+    A_UINT32 ip_enabled_sequences;
+    /** Total number of sequences with iterative pre-coder force enabled. */
+    A_UINT32 ip_force_enabled;
+    /** Histogram of iterations in a iterative pre-coder sequence. */
+    A_UINT32 ip_num_iterations[HTT_TX_TXBF_MIMO_IP_ITER_MAX];
+    /**
+     * Total number of sequences with iterative pre-coder enabled
+     * that got flushed by HW.
+     */
+    A_UINT32 ip_enabled_ppdu_flushed;
+    /**
+     * Total number of sequences with iterative pre-coder disabled
+     * after excessive HW flushes.
+     */
+    A_UINT32 ip_disabled_after_flushes;
 } htt_stats_tx_sounding_stats_tlv;
 /* preserve old name alias for new name consistent with the tag name */
 typedef htt_stats_tx_sounding_stats_tlv htt_tx_sounding_stats_tlv;
@@ -15608,6 +15636,7 @@ typedef struct {
     A_UINT32 mixed_sta_bw_ul_ofdma_txmode_cnt;
     A_UINT32 dso_ul_ofdma_txmode_cnt;
     A_UINT32 dso_pro_ul_ofdma_txmode_cnt;
+    A_UINT32 mixed_gen_users_txmode_cnt;
 } htt_stats_pdev_sched_algo_ofdma_stats_tlv;
 /* preserve old name alias for new name consistent with the tag name */
 typedef htt_stats_pdev_sched_algo_ofdma_stats_tlv
