@@ -4411,9 +4411,6 @@ typedef struct {
 
     A_UINT32 max_uhr_ctdma_ap_peers;
 
-    /* Total number of elements in the target remote peer pool for P-X peer support.*/
-    A_UINT32 remote_peer_pool_size;
-
     /* Followed by next TLVs:
      *     WMI_DMA_RING_CAPABILITIES          dma_ring_caps[];
      *     wmi_spectral_bin_scaling_params    wmi_bin_scaling_params[];
@@ -5789,6 +5786,19 @@ typedef struct {
                 reserved2: 22;
         };
     };
+
+    /**
+     * @brief num_sap_peers
+     * Host configured SAP peer count
+     */
+    A_UINT32 num_sap_peers;
+
+    /**
+     * @brief num_px_peers
+     * Host configured Protocol-X peer count
+     * This count is already included in num_peers
+     */
+    A_UINT32 num_px_peers;
 } wmi_resource_config;
 
 #define WMI_RSRC_CFG_APF_DATA_OFLD_ENABLE_GET(word32) \
