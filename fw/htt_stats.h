@@ -7542,7 +7542,12 @@ typedef struct {
      * (contains enum HTT_RX_TX_PDEV_STATS_WIFI_VERSION value).
      */
     A_UINT32 wifi_version;
-} htt_stats_tx_pdev_be_rate_stats_tlv;
+    /** 11BN DL MU MIMO 2xLDPC count */
+    A_UINT32 bn_mu_mimo_tx_2xldpc;
+} htt_stats_tx_pdev_be_bn_rate_stats_tlv;
+/* preserve old 11be name alias for new 11be + 11bn name */
+typedef htt_stats_tx_pdev_be_bn_rate_stats_tlv
+    htt_stats_tx_pdev_be_rate_stats_tlv;
 /* preserve old name alias for new name consistent with the tag name */
 typedef htt_stats_tx_pdev_be_rate_stats_tlv htt_tx_pdev_rate_stats_be_tlv;
 
@@ -7640,6 +7645,8 @@ typedef struct {
     A_UINT32 bn_ofdma_uhr_sig_mcs[HTT_TX_PDEV_STATS_NUM_UHR_SIG_MCS_COUNTERS];
     /** 11BN UHR DL MU OFDMA BA RU size stats */
     A_UINT32 bn_ofdma_ba_ru_size[HTT_TX_PDEV_STATS_NUM_BN_RU_SIZE_COUNTERS];
+    /** 11BN UHR DL MU OFDMA 2xLDPC count */
+    A_UINT32 bn_ofdma_tx_2xldpc;
 } htt_stats_tx_pdev_rate_be_bn_ofdma_tlv;
 /* preserve old names as aliases */
 typedef htt_stats_tx_pdev_rate_be_bn_ofdma_tlv
@@ -9539,6 +9546,8 @@ typedef enum {
 #define HTT_TX_SOUNDING_STATS_WIFI_VERSION_GET(_var) \
     (((_var) & HTT_TX_SOUNDING_STATS_WIFI_VERSION_M) >> \
      HTT_TX_SOUNDING_STATS_WIFI_VERSION_S)
+#define HTT_STATS_TX_SOUNDING_STATS_WIFI_VERSION_GET(_var) \
+    HTT_TX_SOUNDING_STATS_WIFI_VERSION_GET(_var)
 
 #define HTT_TX_SOUNDING_STATS_WIFI_VERSION_SET(_var, _val) \
     do { \
@@ -10224,12 +10233,14 @@ typedef struct {
 #define HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_GET(_var) \
     (((_var) & HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_M) >> \
      HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_S)
+#define HTT_STATS_PDEV_TX_RATE_TXBF_STATS_WIFI_VERSION_GET(_var) HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_GET(_var)
 
 #define HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_SET(_var, _val) \
     do { \
         HTT_CHECK_SET_VAL(HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION, _val); \
         ((_var) |= ((_val) << HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_S)); \
     } while (0)
+#define HTT_STATS_PDEV_TX_RATE_TXBF_STATS_WIFI_VERSION_SET(_var, _val) HTT_TX_PDEV_RATE_TXBF_STATS_WIFI_VERSION_GET(_var, _val)
 
 typedef struct {
     htt_tlv_hdr_t tlv_hdr;
@@ -19413,16 +19424,22 @@ typedef struct {
 #define HTT_STATS_RX_EXT_MCS_S           0
 #define HTT_STATS_GET_RX_EXT_MCS(word) \
     (((word) & HTT_STATS_RX_EXT_MCS_M) >> HTT_STATS_RX_EXT_MCS_S)
+#define HTT_STATS_RX_EXT_LAST_PKT_INFO_MCS_GET(word) \
+    HTT_STATS_GET_RX_EXT_MCS(word)
 
 #define HTT_STATS_RX_EXT_RX_PREAMB_M     0x0000FF00
 #define HTT_STATS_RX_EXT_RX_PREAMB_S     8
 #define HTT_STATS_GET_RX_EXT_RX_PREAMB(word) \
     (((word) & HTT_STATS_RX_EXT_RX_PREAMB_M) >> HTT_STATS_RX_EXT_RX_PREAMB_S)
+#define HTT_STATS_RX_EXT_LAST_PKT_INFO_RX_PREAMB_GET(word) \
+    HTT_STATS_GET_RX_EXT_RX_PREAMB(word)
 
 #define HTT_STATS_RX_EXT_BW_M            0x00FF0000
 #define HTT_STATS_RX_EXT_BW_S            16
 #define HTT_STATS_GET_RX_EXT_BW(word) \
     (((word) & HTT_STATS_RX_EXT_BW_M) >> HTT_STATS_RX_EXT_BW_S)
+#define HTT_STATS_RX_EXT_LAST_PKT_INFO_BW_GET(word) \
+    HTT_STATS_GET_RX_EXT_BW(word)
 
 #define HTT_RX_PDEV_STATS_RXEVM_MAX_PILOTS_PER_NSS_EXT 64
 typedef struct {
