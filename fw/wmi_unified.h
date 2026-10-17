@@ -4411,9 +4411,6 @@ typedef struct {
 
     A_UINT32 max_uhr_ctdma_ap_peers;
 
-    /* Total number of elements in the target remote peer pool for P-X peer support.*/
-    A_UINT32 remote_peer_pool_size;
-
     /* Followed by next TLVs:
      *     WMI_DMA_RING_CAPABILITIES          dma_ring_caps[];
      *     wmi_spectral_bin_scaling_params    wmi_bin_scaling_params[];
@@ -5625,8 +5622,10 @@ typedef struct {
      *     capability WMI_SERVICE_PASSTHRU_VDEV_AMSDU_SUPPORT.
      *     Refer to WMI_RSRC_CFG_HOST_SERVICE_FLAG_PASSTHRU_AMSDU_GET
      *     and _SET macros.
-     *
-     *  Bit 31 - Reserved
+     *  Bit 31
+     *     This bit will be set by host to inform FW that the host can
+     *     reassemble a fragmented WMI_AFC_EVENTID power response.
+     *     Refer to WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT_GET/SET.
      */
     A_UINT32 host_service_flags;
 
@@ -5787,6 +5786,19 @@ typedef struct {
                 reserved2: 22;
         };
     };
+
+    /**
+     * @brief num_sap_peers
+     * Host configured SAP peer count
+     */
+    A_UINT32 num_sap_peers;
+
+    /**
+     * @brief num_px_peers
+     * Host configured Protocol-X peer count
+     * This count is already included in num_peers
+     */
+    A_UINT32 num_px_peers;
 } wmi_resource_config;
 
 #define WMI_RSRC_CFG_APF_DATA_OFLD_ENABLE_GET(word32) \
@@ -6329,7 +6341,6 @@ typedef struct {
 #define WMI_RSRC_CFG_HOST_SERVICE_FLAG_SCAN_RADIO_NON_COUNTRY_CHANNEL_SUPPORT_SET(host_service_flags, val) \
     WMI_SET_BITS(host_service_flags, 29, 1, val)
 
-
 /*
  * Bit 30: Host supports FW/HW AMSDU aggregation in Passthru mode.
  * Advertised independently of WMI_SERVICE_PASSTHRU_VDEV_AMSDU_SUPPORT.
@@ -6340,6 +6351,18 @@ typedef struct {
     WMI_GET_BITS(host_service_flags, 30, 1)
 #define WMI_RSRC_CFG_HOST_SERVICE_FLAG_PASSTHRU_AMSDU_SET(host_service_flags, val) \
     WMI_SET_BITS(host_service_flags, 30, 1, val)
+
+
+/* Bit 31: Host can reassemble a WMI_AFC_EVENTID power response split across
+ * multiple WMI_AFC_EVENTID messages (see wmi_afc_event_meta_data).
+ * Host should set this only if FW advertises
+ * WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT.
+ */
+#define WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT_GET(host_service_flags) \
+    WMI_GET_BITS(host_service_flags, 31, 1)
+#define WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT_SET(host_service_flags, val) \
+    WMI_SET_BITS(host_service_flags, 31, 1, val)
+
 
 #define WMI_RSRC_CFG_CARRIER_CFG_CHARTER_ENABLE_GET(carrier_config) \
     WMI_GET_BITS(carrier_config, 0, 1)
@@ -42059,7 +42082,7 @@ typedef enum {
     WMI_HALPHY_CTRL_PATH_ENHANCED_MU_STATS      = 6,
     /* add any new HALPHY_CTRL_PATH stats types here */
 
-    /* note that the value of WMI_HALPHY_CTRL_PATH_STATS_MAX will 
+    /* note that the value of WMI_HALPHY_CTRL_PATH_STATS_MAX will
      * change over time */
     WMI_HALPHY_CTRL_PATH_STATS_MAX
 } wmi_halphy_ctrl_path_subid;
@@ -45792,6 +45815,58 @@ typedef struct {
     A_UINT32 channel_cfi; /* channel center frequency indices */
     A_UINT32 eirp_pwr;    /* maximum permissible EIRP available for above CFI in dBm, value is stored in 0.01 dBm steps */
 } wmi_afc_chan_eirp_power_info;
+
+/*
+ * AFC power response may exceed the maximum payload size of a single WMI event
+ * and leads to drop.
+ * wmi_afc_event_meta_data is introduced to adrress above issue by sending
+ * fragmented payloads.
+ * Fragment info for a WMI_AFC_EVENTID power response split across multiple
+ * WMI_AFC_EVENTID messages. Sent as the last TLV array (one element) of every
+ * WMI_AFC_EVENTID when FW has WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT and the
+ * host set WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT.
+ * Fragments are numbered 1..total_fragment; the fragment with
+ * current_fragment == total_fragment is the last one. Each fragment carries
+ * the next consecutive entries of freq_info_array, channel_info_array and
+ * chan_eirp_power_info_array (in that order); host concatenates each array
+ * across fragments. HW blacklist TLVs, if any, follow the last fragment.
+ *
+ * black_list_indication is set only in the last fragment, and only when that
+ * fragment is filled up to the WMI size limit so no HW blacklist data could be
+ * added to it: it tells the host that WMI_AFC_EVENTID(s) carrying the HW
+ * blacklist channels (with empty AFC power TLVs) follow. Normally the last
+ * fragment carries the first HW blacklist chunk itself and the bit is 0.
+ */
+#define WMI_AFC_EVENT_META_DATA_TOTAL_FRAGMENT_GET(meta) \
+    WMI_GET_BITS(meta, 0, 8)
+#define WMI_AFC_EVENT_META_DATA_TOTAL_FRAGMENT_SET(meta, val) \
+    WMI_SET_BITS(meta, 0, 8, val)
+#define WMI_AFC_EVENT_META_DATA_CURRENT_FRAGMENT_GET(meta) \
+    WMI_GET_BITS(meta, 8, 8)
+#define WMI_AFC_EVENT_META_DATA_CURRENT_FRAGMENT_SET(meta, val) \
+    WMI_SET_BITS(meta, 8, 8, val)
+#define WMI_AFC_EVENT_META_DATA_BLACK_LIST_INDICATION_GET(meta) \
+    WMI_GET_BITS(meta, 16, 1)
+#define WMI_AFC_EVENT_META_DATA_BLACK_LIST_INDICATION_SET(meta, val) \
+    WMI_SET_BITS(meta, 16, 1, val)
+
+typedef struct {
+    /** TLV tag and len;
+     * tag equals WMITLV_TAG_STRUC_wmi_afc_event_meta_data */
+    A_UINT32 tlv_header;
+    A_UINT32 phy_id;
+    union {
+        A_UINT32 afc_event_meta_data;
+        struct {
+            A_UINT32
+                total_fragment:         8, /* bits 7:0 */
+                current_fragment:       8, /* bits 15:8, 1-based */
+                /* bit 16, HW blacklist follows in separate event(s) */
+                black_list_indication:  1,
+                reserved:               15;
+        };
+    };
+} wmi_afc_event_meta_data;
 
 
 typedef enum {

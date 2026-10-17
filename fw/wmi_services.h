@@ -903,6 +903,14 @@ typedef  enum  {
      * Indicate FW support for PASSTHRU VDEV AMSDU
      */
     WMI_SERVICE_PASSTHRU_VDEV_AMSDU_SUPPORT = 529,
+    /*
+     * Indicates FW can split a WMI_AFC_EVENTID power response across multiple
+     * WMI_AFC_EVENTID messages, each carrying a trailing
+     * wmi_afc_event_meta_data TLV. FW only fragments when the host also sets
+     * WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT in
+     * host_service_flags.
+     */
+    WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT = 530,
 
 
     WMI_MAX_EXT2_SERVICE
