@@ -28667,10 +28667,18 @@ typedef enum {
     WMI_KEY_FIPS_APPROVED     = 2,
 } WMI_KEY_FIPS_STATUS;
 
+/* start deprecated */
 #define WMI_KEY_FLAGS_FIPS_COMPLIANT_GET(key_flags) \
     WMI_GET_BITS(key_flags, 4, 2)
 #define WMI_KEY_FLAGS_FIPS_COMPLIANT_SET(key_flags, val) \
     WMI_SET_BITS(key_flags, 4, 2, val)
+/* end deprecated */
+
+#define WMI_KEY_FLAGS_EXT_FIPS_COMPLIANT_GET(key_flags_ext) \
+    WMI_GET_BITS(key_flags_ext, 0, 2)
+#define WMI_KEY_FLAGS_EXT_FIPS_COMPLIANT_SET(key_flags_ext, val) \
+    WMI_SET_BITS(key_flags_ext, 0, 2, val)
+#define WMI_KEY_FLAGS_EXT_FIPS_COMPLIANT_MASK 0x3
 
 typedef struct {
     A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_vdev_install_key_complete_event_fixed_param */
@@ -28696,6 +28704,14 @@ typedef struct {
     A_UINT32 key_flags;
     /** Event status */
     A_UINT32 status;
+    /** key_flags_ext - extension of key_flags
+     *  bits[0:1]: FIPS compliance status (WMI_KEY_FIPS_STATUS enum)
+     *             1 = WMI_KEY_FIPS_NOT_APPROVED (WEP, TKIP, WAPI)
+     *             2 = WMI_KEY_FIPS_APPROVED     (AES-CCM/GCM/CMAC/GMAC)
+     *             Use WMI_KEY_FLAGS_EXT_FIPS_COMPLIANT_GET/SET to access.
+     *  bits[2:31]: reserved
+     */
+    A_UINT32 key_flags_ext;
 } wmi_vdev_install_key_complete_event_fixed_param;
 
 typedef enum {
