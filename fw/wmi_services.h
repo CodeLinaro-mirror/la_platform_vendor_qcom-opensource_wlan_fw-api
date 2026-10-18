@@ -911,6 +911,16 @@ typedef  enum  {
      * host_service_flags.
      */
     WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT = 530,
+    /*
+     * Indicates FW supports host TX of unicast robust management frames
+     * without host-reserved crypto header and MIC space in the frame
+     * submitted through WMI_MGMT_TX_SEND_CMDID.
+     * Host must set the Protected bit when PMF protection is required
+     * and provide the plaintext frame body immediately after the MAC
+     * header, without crypto header or MIC placeholders in frame_len.
+     * FW/HW inserts the crypto header and generates the MIC.
+     */
+    WMI_SERVICE_MGMT_TX_PMF_FW_CRYPTO_HDR_MIC = 531,
 
 
     WMI_MAX_EXT2_SERVICE
