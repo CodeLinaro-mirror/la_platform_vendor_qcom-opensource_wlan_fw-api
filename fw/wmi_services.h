@@ -922,6 +922,17 @@ typedef  enum  {
      */
     WMI_SERVICE_MGMT_TX_PMF_FW_CRYPTO_HDR_MIC = 531,
 
+    /*
+     * Indicates FW support for No peer disconnect while
+     * the corresponding chip is bypassed.
+     */
+    WMI_SERVICE_WSI_REMAP_NO_PEER_DISCONNECT_SUPPORT = 532,
+
+     /*
+      * Indicates FW support for WSI remap 2->1
+      */
+    WMI_SERVICE_WSI_REMAP_2_TO_1_SUPPORT = 533,
+
 
     WMI_MAX_EXT2_SERVICE
 
