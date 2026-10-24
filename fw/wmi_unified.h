@@ -4411,6 +4411,18 @@ typedef struct {
 
     A_UINT32 max_uhr_ctdma_ap_peers;
 
+    /*
+     * Maximum number of BSSID entries that host user space may
+     * provision in its blacklist.
+     */
+    A_UINT32 max_userspace_bl_bssid_count;
+
+    /*
+     * Maximum number of SSID entries that host user space may
+     * provision in its whitelist.
+     */
+    A_UINT32 max_wl_ssid_count;
+
     /* Followed by next TLVs:
      *     WMI_DMA_RING_CAPABILITIES          dma_ring_caps[];
      *     wmi_spectral_bin_scaling_params    wmi_bin_scaling_params[];
