@@ -2807,6 +2807,15 @@ typedef enum {
      * Event response to NAN discovery service suspend resume request command
      */
     WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_RSP_EVENTID,
+    /**
+     * Event carrying the locally-generated ULW attribute blob.
+     * Sent by FW after building one or more Unaligned Schedule attributes,
+     * either in response to WMI_NAN_TEST_CONFIG_CMDID with
+     * WMI_NAN_TEST_CONF_CHANGE_LOCAL_ULW_CONFIG set, or autonomously
+     * when FW adds a local ULW due to STA/P2P or other concurrency
+     * that requires deviation from the negotiated NAN schedule.
+     */
+    WMI_NAN_LOCAL_ULW_NOTIF_EVENTID,
 
     /* Coex Event */
     WMI_COEX_REPORT_ANTENNA_ISOLATION_EVENTID = WMI_EVT_GRP_START_ID(WMI_GRP_COEX),
@@ -33294,8 +33303,71 @@ typedef struct {
 } wmi_nan_disable_cmd_fixed_param;
 
 typedef enum {
-    WMI_NAN_TEST_CONF_CHANGE_NAN_AVAIL_DELAY = 0x00000001,
+    WMI_NAN_TEST_CONF_CHANGE_NAN_AVAIL_DELAY        = 0x00000001,
+    WMI_NAN_TEST_CONF_CHANGE_CLUSTER_START_TIME     = 0x00000002,
+    WMI_NAN_TEST_CONF_CHANGE_RANDOM_FACTOR          = 0x00000004,
+    WMI_NAN_TEST_CONF_CHANGE_MP_CHANGE_TIMEOUT      = 0x00000008,
+    WMI_NAN_TEST_CONF_CHANGE_LOCAL_ULW_CONFIG       = 0x00000010,
 } WMI_NAN_TEST_CONFIG_CHANGE_PARAM;
+
+typedef struct {
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals
+                          * WMITLV_TAG_STRUC_wmi_nan_local_ulw_config_param
+                          */
+
+    /* ulw_flags:
+     * Bit 0: ulw_ctrl_present
+     *     0 = OTA ULW Control field absent
+     *         (device is unavailable on all channels during ULWs)
+     *     1 = OTA ULW Control field present
+     *         (channel_availability field is valid)
+     * Bits 1-31: reserved, set to 0
+     */
+    A_UINT32 ulw_flags;
+
+    /* channel_availability:
+     * Valid only when ulw_ctrl_present (bit 0 of ulw_flags) = 1.
+     *     0 = channel unavailable (OTA ULW Control Type=b'01, Ch_Avail=0)
+     *     1 = channel available   (OTA ULW Control Type=b'01, Ch_Avail=1)
+     */
+    A_UINT32 channel_availability;
+
+    /* duration_us:
+     * ULW duration in microseconds.
+     */
+    A_UINT32 duration_us;
+
+    /* period_us:
+     * ULW period in microseconds.
+     */
+    A_UINT32 period_us;
+
+    /* count_down:
+     * Number of indicated ULWs.
+     * 255 = ULWs do not end until the next schedule update.
+     * 0   = remaining ULWs are cancelled.
+     */
+    A_UINT32 count_down;
+
+    /* tsf_offset_us:
+     * Offset in microseconds added to the TSF captured at prepare time
+     * to derive the ULW Start Time field.
+     * TSF_Start = captured_TSF + tsf_offset_us.
+     */
+    A_UINT32 tsf_offset_us;
+
+    /* ndp_channel_freq_mhz:
+     * Center frequency in MHz of the NDL-negotiated NDP channel to
+     * include in the ULW Channel Entry.
+     * Depends on channel_availability param config.
+     */
+    A_UINT32 ndp_channel_freq_mhz;
+} wmi_nan_local_ulw_config;
+
+#define WMI_NAN_LOCAL_ULW_CONFIG_ULW_CTRL_PRESENT_GET(ulw_flags) \
+    WMI_GET_BITS(ulw_flags, 0, 1)
+#define WMI_NAN_LOCAL_ULW_CONFIG_ULW_CTRL_PRESENT_SET(ulw_flags, v) \
+    WMI_SET_BITS(ulw_flags, 0, 1, v)
 
 typedef struct {
     A_UINT32 tlv_header; /** TLV tag and len; tag equals
@@ -33314,6 +33386,28 @@ typedef struct {
      * else don't include the NAN availbility attributes
      */
     A_UINT32 nan_dfs_delay_nan_avail_update;
+    /* cluster_start_time:
+     * cluster_start_time value in micro seconds, to be used when starting
+     * a NAN cluster as part of NAN enablement.
+     */
+    A_UINT32 cluster_start_time;
+    /* random_factor:
+     * random_factor value between 0 & 255 to be used when starting
+     * a NAN cluster as part of NAN enablement.
+     */
+    A_UINT32 random_factor;
+    /* master_pref_change_timeout:
+     * master_pref_change_timeout value(in DWs) to be used before target
+     * applies the new master preference value received in NAN config command.
+     */
+    A_UINT32 master_pref_change_timeout;
+
+    /*
+     * TLVs following this structure:
+     *
+     * wmi_nan_local_ulw_config nan_local_ulw_config[];
+     *     NAN local ULW config to be applied by target.
+     */
 } wmi_nan_test_config_cmd_fixed_param;
 
 #define WMI_NAN_SCHED_NOT_AVAIL_SLOT 0xFF
@@ -33368,6 +33462,15 @@ typedef struct {
     A_UINT32 schedule_chan_bitmap_len;
     A_UINT32 peer_committed_dw;
     A_UINT32 peer_max_chan_switch;
+    /* nan_ulw_attr_data_len:
+     * Number of valid bytes in the nan_ulw_attr_data[] TLV below.
+     * May contain one or more concatenated Unaligned Schedule
+     * attributes (Attribute ID 0x17), each in spec wire format
+     * including its 3-byte header (Attribute ID + 2-byte Length).
+     * The host walks the blob by (3 + attr_length) per entry.
+     * 0 if no ULW attributes are present.
+     */
+    A_UINT32 nan_ulw_attr_data_len;
 /*
  * TLVs following this structure:
  *
@@ -33376,6 +33479,10 @@ typedef struct {
  *     committed_channel_list. Each slot lasts 16TUs.
  *     An unscheduled slot will be set to WMI_NAN_SCHED_NOT_AVAIL_SLOT.
  * wmi_nan_channel committed_nan_channel_list[];
+ * A_UINT8 nan_ulw_attr_data[];
+ *     One or more concatenated OTA Unaligned Schedule attributes
+ *     (Attribute ID 0x17) in spec wire format
+ *     Length = nan_ulw_attr_data_len bytes.
  */
 } wmi_nan_peer_schedule_cmd_fixed_param;
 
@@ -34208,6 +34315,33 @@ typedef struct {
 } wmi_nan_peer_schedule_cnf_event_fixed_param;
 
 typedef struct {
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals
+                          * WMITLV_TAG_STRUC_wmi_nan_local_ulw_notif_event_fixed_param
+                          */
+
+    /* vdev_id: NMI vdev used for NAN operations */
+    A_UINT32 vdev_id;
+
+    /* ulw_attr_data_len:
+     * Number of valid bytes in the ulw_attr_data[] TLV below.
+     * May contain one or more concatenated Unaligned Schedule
+     * attributes (Attribute ID 0x17), each in spec wire format
+     * including its 3-byte header (Attribute ID + 2-byte Length).
+     * The host walks the blob by (3 + attr_length) per entry.
+     */
+    A_UINT32 ulw_attr_data_len;
+
+    /*
+     * TLVs following this structure:
+     *
+     * A_UINT8 ulw_attr_data[];
+     *     One or more concatenated OTA Unaligned Schedule attributes
+     *     (Attribute ID 0x17) in spec wire format
+     *     Length = ulw_attr_data_len bytes.
+     */
+} wmi_nan_local_ulw_notif_event_fixed_param;
+
+typedef struct {
     A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_nan_peer_params_cnf_event_fixed_param */
 
     /** Virtual device ID used for NDP operations(either NMI or NDI VDEV) */
@@ -34312,6 +34446,10 @@ typedef enum {
         WMI_GET_BITS(word32, 16, 4)
 #define WMI_DEVICE_CAPS_SET_MAX_FAW_CHAN_PER_PEER(word32, val) \
         WMI_SET_BITS(word32, 16, 4, val)
+#define WMI_DEVICE_CAPS_GET_MAX_LOCAL_ULW_ENTRIES(word32) \
+        WMI_GET_BITS(word32, 20, 4)
+#define WMI_DEVICE_CAPS_SET_MAX_LOCAL_ULW_ENTRIES(word32, val) \
+        WMI_SET_BITS(word32, 20, 4, val)
 
 typedef struct {
     /** TLV tag and len; tag equals WMITLV_TAG_STRUCT_wmi_nan_capabilities */
@@ -34348,7 +34486,12 @@ typedef struct {
                 max_chan_switch_time:16,
                 /* Max FAW channels to be allowed for a NDP peer */
                 max_faw_chan_per_peer: 4,
-                reserved2:           12; /* Reserved bits */
+                /* max_local_ulw_entries:
+                 * Maximum number of local ULW entries FW can maintain
+                 * simultaneously.
+                 */
+                max_local_ulw_entries: 4,
+                reserved2: 8; /* Reserved bits */
         };
     };
 } wmi_nan_capabilities;

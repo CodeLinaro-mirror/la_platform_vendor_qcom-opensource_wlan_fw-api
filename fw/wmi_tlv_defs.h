@@ -1686,6 +1686,8 @@ typedef enum {
     WMITLV_TAG_STRUC_wmi_vdev_uhr_mode_config_cmd_fixed_param,
     WMITLV_TAG_STRUC_wmi_vdev_uhr_dps_mode_params,
     WMITLV_TAG_STRUC_wmi_afc_event_meta_data,
+    WMITLV_TAG_STRUC_wmi_nan_local_ulw_config_param,
+    WMITLV_TAG_STRUC_wmi_nan_local_ulw_notif_event_fixed_param,
 } WMITLV_TAG_ID;
 /*
  * IMPORTANT: Please add _ALL_ WMI Commands Here.
@@ -2698,6 +2700,7 @@ typedef enum {
     OP(WMI_RSSI_ADAPTIVE_BREACH_EVENTID) \
     OP(WMI_NAN_CONFIG_RSP_EVENTID) \
     OP(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_RSP_EVENTID) \
+    OP(WMI_NAN_LOCAL_ULW_NOTIF_EVENTID) \
     /* add new EVT_LIST elements above this line */
 
 
@@ -4595,7 +4598,8 @@ WMITLV_CREATE_PARAM_STRUC(WMI_NAN_LOCAL_SCHEDULE_CMDID);
 #define WMITLV_TABLE_WMI_NAN_PEER_SCHEDULE_CMDID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_nan_peer_schedule_cmd_fixed_param, wmi_nan_peer_schedule_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_BYTE, A_UINT8, nan_schedule_chan_bitmap, WMITLV_SIZE_VAR) \
-    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_nan_channel, committed_channel_list, WMITLV_SIZE_VAR)
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_nan_channel, committed_channel_list, WMITLV_SIZE_VAR) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_BYTE, A_UINT8, nan_ulw_attr_data, WMITLV_SIZE_VAR)
 WMITLV_CREATE_PARAM_STRUC(WMI_NAN_PEER_SCHEDULE_CMDID);
 
 /* NAN Peer Params Command */
@@ -4698,7 +4702,8 @@ WMITLV_CREATE_PARAM_STRUC(WMI_NAN_DISC_CANCEL_SERVICE_REQ_CMDID);
  * wmi_nan_test_config_cmd_fixed_param fixed_param;
  */
 #define WMITLV_TABLE_WMI_NAN_TEST_CONFIG_CMDID(id,op,buf,len) \
-    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_nan_test_config_cmd_fixed_param, wmi_nan_test_config_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_nan_test_config_cmd_fixed_param, wmi_nan_test_config_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_nan_local_ulw_config, nan_local_ulw_config, WMITLV_SIZE_VAR)
 WMITLV_CREATE_PARAM_STRUC(WMI_NAN_TEST_CONFIG_CMDID);
 
 /* NAN Data Get Capabilities Cmd */
@@ -7754,6 +7759,12 @@ WMITLV_CREATE_PARAM_STRUC(WMI_NAN_CONFIG_RSP_EVENTID);
 #define WMITLV_TABLE_WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_RSP_EVENTID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_nan_disc_service_suspend_resume_rsp_event_fixed_param, wmi_nan_disc_service_suspend_resume_rsp_event_fixed_param, fixed_param, WMITLV_SIZE_FIX)
 WMITLV_CREATE_PARAM_STRUC(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_RSP_EVENTID);
+
+/* NAN Local ULW Notification Event */
+#define WMITLV_TABLE_WMI_NAN_LOCAL_ULW_NOTIF_EVENTID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_nan_local_ulw_notif_event_fixed_param, wmi_nan_local_ulw_notif_event_fixed_param, fixed_param, WMITLV_SIZE_FIX) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_BYTE, A_UINT8, ulw_attr_data, WMITLV_SIZE_VAR)
+WMITLV_CREATE_PARAM_STRUC(WMI_NAN_LOCAL_ULW_NOTIF_EVENTID);
 
 /** NAN Discovery Service Response Event
  *
