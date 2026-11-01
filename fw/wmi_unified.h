@@ -1666,6 +1666,8 @@ typedef enum {
     WMI_LPI_START_SCAN_CMDID,
     /** LPI scan stop command */
     WMI_LPI_STOP_SCAN_CMDID,
+    /** LPI get scan capabilities command (service-scoped, no vdev_id) */
+    WMI_LPI_GET_SCAN_CAPABILITIES_CMDID,
 
     /** ExtScan commands */
     WMI_EXTSCAN_START_CMDID = WMI_CMD_GRP_START_ID(WMI_GRP_EXTSCAN),
@@ -2834,6 +2836,13 @@ typedef enum {
      * replaces QMI path when LOWI-on-FW capability is enabled.
      */
     WMI_LPI_SCAN_RESULT_EVENTID_V2,
+    /**
+     * LPI scan capabilities event:
+     * GET response and unsolicited country-code update
+     */
+    WMI_LPI_SCAN_CAPABILITIES_EVENTID,
+    /** LPI scan readiness event: READY(1)/NOT_READY(0) */
+    WMI_LPI_SCAN_READY_EVENTID,
 
     /* ExtScan events */
     WMI_EXTSCAN_START_STOP_EVENTID = WMI_EVT_GRP_START_ID(WMI_GRP_EXTSCAN),
@@ -31403,6 +31412,30 @@ typedef struct {
      *  If 0, dwell_time_active is used for 5 GHz channels as well.
      */
     A_UINT32 dwell_time_active_5ghz;
+    /** dwell_time_passive_5ghz:
+     * dwell time in msec on passive 5 GHz channels;
+     * 0 falls back to dwell_time_passive
+     */
+    A_UINT32 dwell_time_passive_5ghz;
+    /** dwell_time_active_6ghz:
+     * dwell time in msec on active 6 GHz channels;
+     * 0 falls back to dwell_time_active
+     */
+    A_UINT32 dwell_time_active_6ghz;
+    /** dwell_time_passive_6ghz:
+     * dwell time in msec on passive 6 GHz channels;
+     * 0 falls back to dwell_time_passive
+     */
+    A_UINT32 dwell_time_passive_6ghz;
+    /** scan_interval:
+     * target interval between periodic cycle starts in seconds;
+     * 0 selects one-shot scan
+     */
+    A_UINT32 scan_interval;
+    /** max_batch_size:
+     * max AP entries per RESULT event; must be 1..capability max_batch_size
+     */
+    A_UINT32 max_batch_size;
 
 /**
  * TLV (tag length value) parameters follow the scan_cmd
@@ -31569,6 +31602,13 @@ typedef struct {
      *               (venue group/subtype per IEEE 802.11u Table 9-62)
      *  valid when WMI_LPI_VALID_VENUE set in valid_mask */
     A_UINT32 venue_type_and_info;
+    /** channel_width:
+     * wmi_channel_width enumeration value (NOT a width in MHz):
+     *  0=20, 1=40, 2=80, 3=160, 4=80+80,
+     *  5=5, 6=10, 7=165, 8=160+160, 9=320 MHz.
+     * No validity bit; zero is a valid value (20 MHz).
+     */
+    A_UINT32 channel_width;
 } wmi_lpi_ap_info_t;
 
 
@@ -31856,13 +31896,76 @@ typedef enum {
 /* preserve old name (with typo) as alias for corrected name */
 typedef wmi_lpi_status wmi_lpi_staus;
 
+/**
+ * wmi_lpi_status_reason - Reason for WMI_LPI_STATUS_REQ_ABORTED (4).
+ * Carried in wmi_lpi_status_event_fixed_param.reason.
+ * Other status values report WMI_LPI_STATUS_REASON_DEFAULT.
+ */
+typedef enum {
+   /** default reason, no specific cause */
+   WMI_LPI_STATUS_REASON_DEFAULT = 0,
+   /** all vdevs deleted during the ongoing scan; no valid vdev remains */
+   WMI_LPI_STATUS_REASON_NO_VALID_VDEV = 1,
+   /** WMI_LPI_STATUS_REASON_VDEV_CHANGE:
+    * scan vdev deleted during the ongoing scan;
+    * another vdev exists for the next session scan
+    */
+   WMI_LPI_STATUS_REASON_VDEV_CHANGE = 2,
+   /** country code changed during the ongoing scan */
+   WMI_LPI_STATUS_REASON_COUNTRY_CODE_CHANGE = 3,
+   /** explicit STOP */
+   WMI_LPI_STATUS_REASON_SCAN_CANCELED = 4,
+} wmi_lpi_status_reason;
+
 typedef struct
 {
     A_UINT32 tlv_header;
     A_UINT32 status; /* wmi_lpi_status */
     /** Scan requestor ID */
     A_UINT32 scan_req_id;
+    /** Reason for status. 0 = default */
+    A_UINT32 reason;
 }  wmi_lpi_status_event_fixed_param;
+
+/**
+ * wmi_lpi_get_scan_capabilities_cmd_fixed_param - Service-scoped query.
+ * No vdev_id. Does not start a scan or change an active session.
+ * Fixed params only; zero-byte TLV payload.
+ */
+typedef struct
+{
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_lpi_get_scan_capabilities_cmd_fixed_param */
+} wmi_lpi_get_scan_capabilities_cmd_fixed_param;
+
+/**
+ * wmi_lpi_scan_capabilities_event_fixed_param - Capability snapshot.
+ * Sent as the GET response, or unsolicited on a country-code change.
+ * Receiver replaces its service-wide cache atomically.
+ * TLV #2: A_UINT32 channel_list[num_chan]
+ * (MHz, legal under current regulatory config).
+ */
+typedef struct
+{
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_lpi_scan_capabilities_event_fixed_param */
+    /** max_batch_size:
+     * max AP entries per batch
+     * (MTU/reassembly constrained; not a per-cycle limit)
+     */
+    A_UINT32 max_batch_size;
+} wmi_lpi_scan_capabilities_event_fixed_param;
+
+/**
+ * wmi_lpi_scan_ready_event_fixed_param - Service-global LPI readiness.
+ * status: 0=NOT_READY, 1=READY.
+ * READY on first vdev creation (0 to 1);
+ * NOT_READY on last vdev deletion (1 to 0).
+ */
+typedef struct
+{
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param */
+    /** 0=NOT_READY, 1=READY */
+    A_UINT32 status;
+} wmi_lpi_scan_ready_event_fixed_param;
 
 typedef struct
 {
