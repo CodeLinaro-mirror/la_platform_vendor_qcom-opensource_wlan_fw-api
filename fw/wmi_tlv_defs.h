@@ -1688,6 +1688,9 @@ typedef enum {
     WMITLV_TAG_STRUC_wmi_afc_event_meta_data,
     WMITLV_TAG_STRUC_wmi_nan_local_ulw_config_param,
     WMITLV_TAG_STRUC_wmi_nan_local_ulw_notif_event_fixed_param,
+    WMITLV_TAG_STRUC_wmi_lpi_get_scan_capabilities_cmd_fixed_param,
+    WMITLV_TAG_STRUC_wmi_lpi_scan_capabilities_event_fixed_param,
+    WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param,
 } WMITLV_TAG_ID;
 /*
  * IMPORTANT: Please add _ALL_ WMI Commands Here.
@@ -2314,6 +2317,7 @@ typedef enum {
     OP(WMI_RSSI_ADAPTIVE_BREACH_MONITOR_CONFIG_CMDID) \
     OP(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_CMDID) \
     OP(WMI_VDEV_UHR_MODE_CONFIG_CMDID) \
+    OP(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID) \
     /* add new CMD_LIST elements above this line */
 
 
@@ -2701,6 +2705,8 @@ typedef enum {
     OP(WMI_NAN_CONFIG_RSP_EVENTID) \
     OP(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_RSP_EVENTID) \
     OP(WMI_NAN_LOCAL_ULW_NOTIF_EVENTID) \
+    OP(WMI_LPI_SCAN_CAPABILITIES_EVENTID) \
+    OP(WMI_LPI_SCAN_READY_EVENTID) \
     /* add new EVT_LIST elements above this line */
 
 
@@ -6827,6 +6833,11 @@ WMITLV_CREATE_PARAM_STRUC(WMI_PDEV_GET_CURRENT_TX_POWER_CMDID);
     WMITLV_ELEM(id, op, buf, len, WMITLV_TAG_ARRAY_FIXED_STRUC, wmi_mac_addr, mld_addr, WMITLV_SIZE_VAR)
 WMITLV_CREATE_PARAM_STRUC(WMI_ROAM_UPDATE_AUTH_STATUS_CMDID);
 
+/* LPI get scan capabilities Cmd (service-scoped, no vdev_id) */
+#define WMITLV_TABLE_WMI_LPI_GET_SCAN_CAPABILITIES_CMDID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_lpi_get_scan_capabilities_cmd_fixed_param, wmi_lpi_get_scan_capabilities_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID);
+
 
 
 /************************** TLV definitions of WMI events *******************************/
@@ -9359,6 +9370,17 @@ WMITLV_CREATE_PARAM_STRUC(WMI_RTT_PEER_MEAS_CAP_RSP_EVENTID);
 #define WMITLV_TABLE_WMI_PDEV_GET_CURRENT_TX_POWER_EVENTID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_pdev_get_current_tx_power_evt_fixed_param, wmi_pdev_get_current_tx_power_evt_fixed_param, fixed_param, WMITLV_SIZE_FIX)
 WMITLV_CREATE_PARAM_STRUC(WMI_PDEV_GET_CURRENT_TX_POWER_EVENTID);
+
+/* LPI scan capabilities Event */
+#define WMITLV_TABLE_WMI_LPI_SCAN_CAPABILITIES_EVENTID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_lpi_scan_capabilities_event_fixed_param, wmi_lpi_scan_capabilities_event_fixed_param, fixed_param, WMITLV_SIZE_FIX) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_UINT32, A_UINT32, channel_list, WMITLV_SIZE_VAR)
+WMITLV_CREATE_PARAM_STRUC(WMI_LPI_SCAN_CAPABILITIES_EVENTID);
+
+/* LPI scan ready Event */
+#define WMITLV_TABLE_WMI_LPI_SCAN_READY_EVENTID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param, wmi_lpi_scan_ready_event_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_LPI_SCAN_READY_EVENTID);
 
 
 #ifdef __cplusplus
