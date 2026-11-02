@@ -45398,6 +45398,7 @@ static INLINE A_UINT8 *wmi_id_to_name(A_UINT32 wmi_command)
         WMI_RETURN_STRING(WMI_PDEV_DOWNLOAD_RTT_BLOB_CMDID);
         WMI_RETURN_STRING(WMI_RSSI_ADAPTIVE_BREACH_MONITOR_CONFIG_CMDID);
         WMI_RETURN_STRING(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_CMDID);
+        WMI_RETURN_STRING(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID);
     }
 
     return (A_UINT8 *) "Invalid WMI cmd";
@@ -49761,10 +49762,12 @@ typedef struct {
      * BIT 1 - Tunnel probing if set.
      * BIT 2 - UL SN - NO transfer if set, UL SN transfer if clear.
      * BIT 3 - DL SN - NO transfer if set, DL SN transfer if clear.
-     * BIT 4 - DL drain if clear; notify source AP if set.
+     * BIT 4 - FW to use DL data drain value if set, ignore if clear.
      * BIT 5 - Send BTM request to AP if set.
      */
     A_UINT32 manual_conf;
+    /* DL data-drain duration in milliseconds */
+    A_UINT32 dl_data_drain;
 } wmi_roam_smd_config_cmd_fixed_param;
 
 typedef enum {
