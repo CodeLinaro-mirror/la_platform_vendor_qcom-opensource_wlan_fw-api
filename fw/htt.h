@@ -290,9 +290,10 @@
  * 3.160 Add is_txop_intent_valid and qmid fields in MPDUQ_OR_MSDUQ_INFO.
  * 3.161 Add rxdma1_status_ring fields in rx_ring_selection_cfg.
  * 3.162 Add phy_err_mask_cont2,3 fields in htt_rx_ring_selection_cfg_t.
+ * 3.163 Add MLO relay-sync START/COMPLETE phase indication.
  */
 #define HTT_CURRENT_VERSION_MAJOR 3
-#define HTT_CURRENT_VERSION_MINOR 161
+#define HTT_CURRENT_VERSION_MINOR 163
 
 #define HTT_NUM_TX_FRAG_DESC  1024
 
@@ -13378,6 +13379,7 @@ enum htt_t2h_msg_type {
     HTT_T2H_MSG_TYPE_GLOBAL_PEER_ID_UNMAP          = 0x3e,
     HTT_T2H_MSG_TYPE_HAPS                          = 0x3f,
     HTT_T2H_MSG_TYPE_PEER_DEL_ALL_GLOBAL_VDEV_ID_UNMAP = 0x40,
+    HTT_T2H_MSG_TYPE_MLO_TIME_RELAY_SYNC_START_READY_IND = 0x41,
 
 
     HTT_T2H_MSG_TYPE_TEST,
@@ -23236,6 +23238,55 @@ typedef struct {
     A_UINT32 mlo_timestamp_comp_timer_period_us: 22, /* bits 21:0  */
              reserved3:                          10; /* bits 31:22 */
 } htt_t2h_mlo_offset_ind_t;
+
+/*
+ * @brief target -> host MLO relay-sync phase indication
+ *
+ * COMPLETE identifies a sequence for which the daisy-chain tail has published
+ * its timer snapshot and firmware is ready for host processing.
+ *
+ * START remains a reserved legacy phase for wire compatibility and is not
+ * emitted by the current firmware path.
+ *
+ * relay_sequence_id correlates the indication with the shared-memory record.
+ * source_hw_link_id identifies the link that generated the indication.
+ *
+ * |31                    16|15               8|7            0|
+ * |------------------------+------------------+--------------|
+ * |        reserved        | relay_sync_phase | msg_type     |
+ * |----------------------------------------------------------|
+ * |                  relay_sequence_id                       |
+ * |----------------------------------------------------------|
+ * |                  source_hw_link_id                       |
+ * |----------------------------------------------------------|
+ */
+#define HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_M    0x0000FF00
+#define HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_S    8
+
+/* Values are part of the HTT firmware/host wire contract. */
+typedef enum {
+    HTT_MLO_TIME_RELAY_SYNC_PHASE_START = 0,    /* Legacy/reserved phase. */
+    HTT_MLO_TIME_RELAY_SYNC_PHASE_COMPLETE = 1, /* Round completed by tail. */
+} htt_mlo_time_relay_sync_phase_t;
+
+#define HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_SET(_var, _val) \
+    do { \
+        HTT_CHECK_SET_VAL(HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE, _val); \
+        ((_var) |= ((_val) << \
+            HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_S)); \
+    } while (0)
+
+#define HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_GET(_var) \
+    (((_var) & HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_M) >> \
+     HTT_T2H_MLO_TIME_RELAY_SYNC_PHASE_S)
+
+typedef struct {
+    A_UINT32 msg_type: 8,
+             relay_sync_phase: 8,
+             reserved: 16;
+    A_UINT32 relay_sequence_id;
+    A_UINT32 source_hw_link_id;
+} htt_t2h_mlo_time_relay_sync_ind_t;
 
 /*
  * @brief target -> host VDEV TX RX STATS
