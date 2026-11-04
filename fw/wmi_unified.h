@@ -618,13 +618,11 @@ typedef enum {
      * for the pdev
      */
     WMI_PDEV_MULTI_VDEV_GET_AC_QUEUE_DEPTH_CMDID,
-    /* WMI_PDEV_RESERVED_CMDID:
-     * The value is now deprecated / reserved - it was initially erroneously
-     * given to WMI_PDEV_SET_TX_CHAINMASK_COMP_EVENTID, but now that
-     * WMI_PDEV_SET_TX_CHAINMASK_COMP_EVENTID has been moved to the EVENTID
-     * enum, this value is available to use for a future PDEV CMDID.
+    /**
+     * WMI cmd to set or clear the time-sync role (root / repeater)
+     * of the AP on a hw link
      */
-    WMI_PDEV_RESERVED_CMDID,
+    WMI_PDEV_SET_TSYNC_ROLE_CMDID,
     /**
      * WMI cmd to send the detailed information of each UHR feature,
      * that are applicable for critical update.
@@ -1874,6 +1872,11 @@ typedef enum {
     WMI_MLO_LINK_RECONFIG_COMPLETE_CMDID,
     /** WMI cmd to notify fw completion of negotiated TID to LINK map  */
     WMI_MLO_LINK_TTLM_COMPLETE_CMDID,
+    /**
+     * WMI cmd to enable or disable timer snapshot publishing
+     * for host unified-time-view debugging
+     */
+    WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID,
 
     /** WMI commands specific to Service Aware WiFi (SAWF) */
     /** configure or reconfigure the parameters for a service class */
@@ -42618,6 +42621,32 @@ typedef struct {
 } wmi_pdev_tbtt_offset_sync_cmd_fixed_param;
 
 typedef enum {
+    /* clear the time-sync role */
+    WMI_TSYNC_ROLE_NONE     = 0,
+
+    /* AP operating as root AP */
+    WMI_TSYNC_ROLE_ROOT     = 1,
+
+    /* AP operating as repeater */
+    WMI_TSYNC_ROLE_REPEATER = 2,
+
+    /* non-master link (default), root or repeater */
+    WMI_TSYNC_ROLE_SLAVE    = 3,
+} wmi_tsync_role_t;
+
+typedef struct {
+    /** TLV tag and len; tag equals
+     * WMITLV_TAG_STRUC_wmi_pdev_set_tsync_role_cmd_fixed_param */
+    A_UINT32 tlv_header;
+    /** Chip identifier */
+    A_UINT32 chip_id;
+    /** hw link id of the link whose time-sync role is set or cleared */
+    A_UINT32 hw_link_id;
+    /** role to set, value from wmi_tsync_role_t */
+    A_UINT32 tsync_role;
+} wmi_pdev_set_tsync_role_cmd_fixed_param;
+
+typedef enum {
     WLAN_2G_CAPABILITY = 0x1,
     WLAN_5G_CAPABILITY = 0x2,
 } WLAN_BAND_CAPABILITY;
@@ -45399,6 +45428,8 @@ static INLINE A_UINT8 *wmi_id_to_name(A_UINT32 wmi_command)
         WMI_RETURN_STRING(WMI_RSSI_ADAPTIVE_BREACH_MONITOR_CONFIG_CMDID);
         WMI_RETURN_STRING(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_CMDID);
         WMI_RETURN_STRING(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID);
+        WMI_RETURN_STRING(WMI_PDEV_SET_TSYNC_ROLE_CMDID);
+        WMI_RETURN_STRING(WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID);
     }
 
     return (A_UINT8 *) "Invalid WMI cmd";
@@ -55292,6 +55323,16 @@ typedef struct {
      */
     A_UINT32 link_bmap[WMI_NUM_TID_PER_AC];
 } wmi_mlo_tlt_selection_for_tid_spray_event_fixed_param;
+
+typedef struct {
+    /** TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_mlo_set_unified_time_view_debug_cmd_fixed_param */
+    A_UINT32 tlv_header;
+    /**
+     * Enable or disable timer snapshot publishing for
+     * host unified-time-view debugging.
+     */
+    A_UINT32 enable;
+} wmi_mlo_set_unified_time_view_debug_cmd_fixed_param;
 
 #define WMI_IGMP_OFFLOAD_SUPPORT_DISABLE_BITMASK    0x0
 #define WMI_IGMP_V1_OFFLOAD_SUPPORT_BITMASK         0x1

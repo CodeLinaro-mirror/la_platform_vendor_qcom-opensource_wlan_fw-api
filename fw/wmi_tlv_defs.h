@@ -1691,6 +1691,8 @@ typedef enum {
     WMITLV_TAG_STRUC_wmi_lpi_get_scan_capabilities_cmd_fixed_param,
     WMITLV_TAG_STRUC_wmi_lpi_scan_capabilities_event_fixed_param,
     WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param,
+    WMITLV_TAG_STRUC_wmi_mlo_set_unified_time_view_debug_cmd_fixed_param,
+    WMITLV_TAG_STRUC_wmi_pdev_set_tsync_role_cmd_fixed_param,
 } WMITLV_TAG_ID;
 /*
  * IMPORTANT: Please add _ALL_ WMI Commands Here.
@@ -2318,6 +2320,8 @@ typedef enum {
     OP(WMI_NAN_DISC_SERVICE_SUSPEND_RESUME_CMDID) \
     OP(WMI_VDEV_UHR_MODE_CONFIG_CMDID) \
     OP(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID) \
+    OP(WMI_PDEV_SET_TSYNC_ROLE_CMDID) \
+    OP(WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID) \
     /* add new CMD_LIST elements above this line */
 
 
@@ -5976,6 +5980,11 @@ WMITLV_CREATE_PARAM_STRUC(WMI_PDEV_FRAME_INJECT_CMDID);
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_pdev_rnr_bss_tbtt_info, rnr_tbtt_info, WMITLV_SIZE_VAR)
 WMITLV_CREATE_PARAM_STRUC(WMI_PDEV_TBTT_OFFSET_SYNC_CMDID);
 
+/** WMI cmd to set or clear the time-sync role of the AP on a hw link */
+#define WMITLV_TABLE_WMI_PDEV_SET_TSYNC_ROLE_CMDID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_pdev_set_tsync_role_cmd_fixed_param, wmi_pdev_set_tsync_role_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_PDEV_SET_TSYNC_ROLE_CMDID);
+
 /* SRG BSS color Bitmap */
 #define WMITLV_TABLE_WMI_PDEV_SET_SRG_BSS_COLOR_BITMAP_CMDID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_pdev_srg_bss_color_bitmap_cmd_fixed_param, wmi_pdev_srg_bss_color_bitmap_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
@@ -6111,6 +6120,11 @@ WMITLV_CREATE_PARAM_STRUC(WMI_MLO_LINK_RECONFIG_COMPLETE_CMDID);
 #define WMITLV_TABLE_WMI_MLO_LINK_TTLM_COMPLETE_CMDID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_mlo_link_ttlm_complete_fixed_param, wmi_mlo_link_ttlm_complete_fixed_param, fixed_param, WMITLV_SIZE_FIX)
 WMITLV_CREATE_PARAM_STRUC(WMI_MLO_LINK_TTLM_COMPLETE_CMDID);
+
+/** WMI cmd to enable or disable timer snapshot publishing for host unified-time-view debugging */
+#define WMITLV_TABLE_WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_mlo_set_unified_time_view_debug_cmd_fixed_param, wmi_mlo_set_unified_time_view_debug_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID);
 
 /* Mcast ipv4 address filter list cmd */
 #define WMITLV_TABLE_WMI_VDEV_IGMP_OFFLOAD_CMDID(id,op,buf,len) \

@@ -939,6 +939,9 @@ typedef  enum  {
      */
     WMI_SERVICE_NAN_RANGING_STANDARD_MODE_SUPPORT = 534,
 
+    /* global time synchronization across MLO links */
+    WMI_SERVICE_GLOBAL_TIME_SYNC_SUPPORT = 535,
+
 
     WMI_MAX_EXT2_SERVICE
 
