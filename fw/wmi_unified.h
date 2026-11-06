@@ -21342,7 +21342,10 @@ typedef enum {
      *      bit=1 - host suppresses the mode's auto-enablement trigger
      * To suppress a mode, send this param before PEER_ASSOC.
      */
-    WMI_VDEV_PARAM_SUPPRESS_FW_UHR_OPMODE_AUTO_EN, /* 0xD7 */
+    WMI_VDEV_PARAM_SUPPRESS_FW_UHR_OPMODE_AUTO_EN,        /* 0xD7 */
+
+    /** force OFDM rate for ARP/notify on CCK-unresponsive APs */
+    WMI_VDEV_PARAM_SET_NOTIFY_RATE,                       /* 0xD8 */
 
 
     /*=== ADD NEW VDEV PARAM TYPES ABOVE THIS LINE ===
@@ -31936,6 +31939,25 @@ typedef struct
     A_UINT32 scan_req_id;
     /** Reason for status. 0 = default */
     A_UINT32 reason;
+    /** total_scan_duration_ms:
+     * Total LPI scan duration in milliseconds.
+     *  Measured from the instant the scan engine starts the LPI scan until
+     *  the scan completes on all requested channels. Time the scan spent off
+     *  air after being preempted or suspended by a higher priority scan is
+     *  excluded, so this reports scanning time only. Time the request waited
+     *  in the scan scheduler queue before starting is also excluded.
+     *  Valid only when status == WMI_LPI_STATUS_SCAN_REQ_COMPLED, 0 otherwise.
+     */
+    A_UINT32 total_scan_duration_ms;
+    /** is_wow_entire_scan:
+     * Indicates whether the target stayed in WoW for the complete scan.
+     *  1 - target was already in WoW when the scan started and remained in
+     *      WoW until the scan completed on all channels.
+     *  0 - target was not in WoW when the scan started, or WoW was
+     *      exited / resumed at any point before the scan completed.
+     *  Valid only when status == WMI_LPI_STATUS_SCAN_REQ_COMPLED, 0 otherwise.
+     */
+    A_UINT32 is_wow_entire_scan;
 }  wmi_lpi_status_event_fixed_param;
 
 /**
