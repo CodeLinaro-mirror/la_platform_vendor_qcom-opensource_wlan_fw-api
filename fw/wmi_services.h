@@ -942,6 +942,9 @@ typedef  enum  {
     /* global time synchronization across MLO links */
     WMI_SERVICE_GLOBAL_TIME_SYNC_SUPPORT = 535,
 
+    /* PASSTHRU vdev supports 6 GHz channel rotation. */
+    WMI_SERVICE_PASSTHRU_6GHZ_SUPPORT = 536,
+
 
     WMI_MAX_EXT2_SERVICE
 
