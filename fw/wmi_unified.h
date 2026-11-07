@@ -24856,6 +24856,7 @@ typedef struct {
     /*
      * Followed by this TLV array, which may carry 1 element when corresponding mode is set in enable bitmap.
      *   wmi_vdev_uhr_dps_mode_params  dps_mode_params[];
+     *   wmi_vdev_uhr_npca_mode_params npca_mode_params[];
      */
 } wmi_vdev_uhr_mode_config_cmd_fixed_param;
 
@@ -24870,6 +24871,29 @@ typedef struct {
      */
     A_UINT32 dps_mode_param;
 } wmi_vdev_uhr_dps_mode_params;
+
+typedef enum {
+    WMI_NPCA_PPDU_BW_20M = 0,
+    WMI_NPCA_PPDU_BW_40M = 1,
+    WMI_NPCA_PPDU_BW_80M = 2,
+    WMI_NPCA_PPDU_BW_160M = 3,
+    WMI_NPCA_PPDU_BW_20M_PLUS_40M = 4,
+    WMI_NPCA_PPDU_BW_40M_PLUS_80M = 5,
+    WMI_NPCA_PPDU_BW_80M_PLUS_160M = 6,
+} wmi_npca_ppdu_bw;
+
+typedef struct {
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_vdev_uhr_npca_mode_params */
+    /* allowed_npca_ppdu_bw_bitmap:
+     * If bitmap is non-zero:
+     *      Restrict Tx PPDU BW (on NPCA-Primary) to only the BWs mentioned
+     *      in the bitmap.
+     *      Each bit corresponds a BW mentioned in enum wmi_npca_ppdu_bw
+     * If bitmap is zero:
+     *      There is no restriction on Tx PPDU BW (on NPCA-Primary).
+     */
+    A_UINT32 allowed_npca_ppdu_bw_bitmap;
+} wmi_vdev_uhr_npca_mode_params;
 
 #define WMI_VDEV_UHR_DPS_ICF_REQUIRED_GET(_var) WMI_GET_BITS(_var, 0, 1)
 #define WMI_VDEV_UHR_DPS_ICF_REQUIRED_SET(_var, _val) WMI_SET_BITS(_var, 0, 1, _val)

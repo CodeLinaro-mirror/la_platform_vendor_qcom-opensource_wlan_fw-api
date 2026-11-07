@@ -1693,6 +1693,7 @@ typedef enum {
     WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param,
     WMITLV_TAG_STRUC_wmi_mlo_set_unified_time_view_debug_cmd_fixed_param,
     WMITLV_TAG_STRUC_wmi_pdev_set_tsync_role_cmd_fixed_param,
+    WMITLV_TAG_STRUC_wmi_vdev_uhr_npca_mode_params,
 } WMITLV_TAG_ID;
 /*
  * IMPORTANT: Please add _ALL_ WMI Commands Here.
@@ -3326,7 +3327,8 @@ WMITLV_CREATE_PARAM_STRUC(WMI_PEER_UHR_OMP_CMDID);
 
 #define WMITLV_TABLE_WMI_VDEV_UHR_MODE_CONFIG_CMDID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_vdev_uhr_mode_config_cmd_fixed_param, wmi_vdev_uhr_mode_config_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX) \
-    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_vdev_uhr_dps_mode_params, dps_mode_params, WMITLV_SIZE_VAR)
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_vdev_uhr_dps_mode_params, dps_mode_params, WMITLV_SIZE_VAR) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_ARRAY_STRUC, wmi_vdev_uhr_npca_mode_params, npca_mode_params, WMITLV_SIZE_VAR)
 WMITLV_CREATE_PARAM_STRUC(WMI_VDEV_UHR_MODE_CONFIG_CMDID);
 
 /* Peer Set Rate Report Condition Cmd */
