@@ -26266,6 +26266,30 @@ typedef struct {
     A_UINT32 band_weight_6GHz;
 } wmi_roam_cnd_vendor_scoring_param;
 
+
+#define WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_GET(word32) \
+    WMI_GET_BITS(word32, 0, 1)
+#define WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_SET(word32, val) \
+    WMI_SET_BITS(word32, 0, 1, val)
+
+typedef struct {
+    A_UINT32 tlv_header; /** TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_roam_host_security_profile_param */
+    union {
+        struct {
+            A_UINT32
+                /* security_profile_supported:
+                 * 1 => security_profile_bitmap valid, 0 => ignore
+                 * Use WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_GET,SET macros.
+                 */
+                security_profile_supported: 1,
+                reserved: 31;
+        };
+        A_UINT32 word32__security_profile_supported;
+    };
+    /* Bit N set => Security Profile N (802.11bn) supported by host */
+    A_UINT32 security_profile_bitmap;
+} wmi_roam_host_security_profile_param;
+
 /** Support early stop roaming scanning when finding a strong candidate AP
  * A 'strong' candidate is
  * 1) Is eligible candidate
@@ -26449,6 +26473,15 @@ typedef struct {
  *     wmi_owe_ap_profile owe_ap_profile[]
  *     A_UINT32 authmode_list[] <-- List of authmode allowed for roaming.
  *         Refer WMI_AUTH_ for authmode values.
+ *     A_UINT32 auth_algo_list[] <-- IEEE Authentication Algorithm Numbers
+ *         supported by host for roaming (e.g. 8 = IEEE 802.1X authentication
+ *         utilizing Authentication frames, 802.11bi).
+ *         The auth_algo field is applicable only to 802.1X-over-auth cases,
+ *         as no new AKM is defined for this authentication method.
+ *         Used for WiFi7 (non security profile) 1x-over-auth selection.
+ *         Empty => not supported.
+ *     wmi_roam_host_security_profile_param
+ *         roam_host_security_profile_param_list[]
  */
 } wmi_roam_ap_profile_fixed_param;
 
@@ -43372,6 +43405,13 @@ typedef struct {
      */
     A_UINT32 uhr_cap_dbe_info_2G[WMI_MAX_UHRCAP_DBE_SIZE];
     A_UINT32 uhr_cap_dbe_info_5G[WMI_MAX_UHRCAP_DBE_SIZE];
+
+    /*
+     * Security profiles (802.11bn) supported by FW, valid when
+     * WMI_SERVICE_SECURITY_PROFILE_SUPPORT is set.
+     * Bit N set => Security Profile N is supported.
+     */
+    A_UINT32 security_profile_bitmap;
 } WMI_MAC_PHY_CAPABILITIES_EXT2;
 
 #define WMI_CAP_EXT2_PDEV_TO_LINK_MAP_PDEV_ID_GET(pdev_to_link_map_word32) \
