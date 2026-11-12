@@ -49925,11 +49925,21 @@ typedef struct {
 
     A_UINT32 vdev_id;
     A_UINT32 status; /* Refer WMI_SMD_START_STATUS_CODE */
+
     /* kck_len:
      * Valid when per AP-MLD ptk mode is used, KCK is used to
      * calculate MIC in ST execution request frame.
      */
-   A_UINT32 kck_len;
+    A_UINT32 kck_len;
+
+    /* mic_len:
+     * Valid when per AP-MLD ptk mode is used, length of MIC in mic[] TLV.
+     * MIC is carried in the MIC element of the ST execution request frame,
+     * computed by host as the first MMM octets of
+     * HMAC-HASH(PTK-KCK, SPA || AA || SNonce || ANonce) (802.11bn 37.16.4.2),
+     * MMM being half the hash output length.
+     */
+    A_UINT32 mic_len;
 
     /*
      * This fixed_param TLV is followed by the below TLVs:
@@ -49937,6 +49947,7 @@ typedef struct {
      * A_UINT8 smd_transition_ie[];
      * wmi_prep_resp_status_list status_list[];
      * A_UINT8 kck[];
+     * A_UINT8 mic[];
      */
 } wmi_roam_smd_start_status_cmd_fixed_param;
 
