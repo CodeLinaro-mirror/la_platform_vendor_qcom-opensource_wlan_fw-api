@@ -43315,7 +43315,15 @@ typedef struct {
     };
 } WMI_MAC_PHY_CAPABILITIES_EXT;
 
-/* WMI Maximum Tx/Rx NSS information */
+/* WMI Maximum Tx/Rx NSS information - nss_info bit layout:
+ * Bits  3:0  - Max Tx NSS for 20/40/80 MHz
+ * Bits  7:4  - Max Rx NSS for 20/40/80 MHz
+ * Bits 11:8  - Max Tx NSS for 160 MHz
+ * Bits 15:12 - Max Rx NSS for 160 MHz
+ * Bits 19:16 - Max Tx NSS for 320 MHz
+ * Bits 23:20 - Max Rx NSS for 320 MHz
+ * Bits 31:24 - Reserved
+ */
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_SET(param, value) \
     WMI_SET_BITS(param, 0, 4, value)
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_GET(dword) \
@@ -43325,6 +43333,26 @@ typedef struct {
     WMI_SET_BITS(param, 4, 4, value)
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_GET(dword) \
     WMI_GET_BITS(dword, 4, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_160_SET(param, value) \
+    WMI_SET_BITS(param, 8, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_160_GET(dword) \
+    WMI_GET_BITS(dword, 8, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_160_SET(param, value) \
+    WMI_SET_BITS(param, 12, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_160_GET(dword) \
+    WMI_GET_BITS(dword, 12, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_320_SET(param, value) \
+    WMI_SET_BITS(param, 16, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_320_GET(dword) \
+    WMI_GET_BITS(dword, 16, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_320_SET(param, value) \
+    WMI_SET_BITS(param, 20, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_320_GET(dword) \
+    WMI_GET_BITS(dword, 20, 4)
 
 typedef struct {
     A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_WMI_MAC_PHY_CAPABILITIES_EXT2 */
@@ -43385,17 +43413,32 @@ typedef struct {
     wmi_ppe_threshold uhr_ppet5G;
 
     /* nss_info:
-     * Bits  3:0  - Maximum suported Tx NSS
-     * Bits  7:4  - Maximum suported Rx NSS
-     * Bits 31:8  - Reserved
+     * Bits  3:0  - Maximum suported Tx NSS for 20/4/80 MHz
+     * Bits  7:4  - Maximum suported Rx NSS for 20/4/80 MHz
+     * Bits 11:8  - Maximum supported Tx NSS for 160 MHz
+     * Bits 15:12 - Maximum supported Rx NSS for 160 MHz
+     * Bits 19:16 - Maximum supported Tx NSS for 320 MHz
+     * Bits 23:20 - Maximum supported Rx NSS for 320 MHz
+     * Bits 31:24 - Reserved
+     * Use WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_[TX|RX]_NSS[_160|_320]_[GET|SET].
      */
     union {
         A_UINT32 nss_info;
         struct {
             A_UINT32
-                max_tx_nss: 4,
-                max_rx_nss: 4,
-                reserved2: 24;
+                max_tx_nss: 4, /* bits  3:0  - 20/40/80 MHz */
+                max_rx_nss: 4, /* bits  7:4  - 20/40/80 MHz */
+                /*
+                 * If max_tx_nss_160 or max_tx_nss_320 value is 0,
+                 * then the above max_tx_nss value shall be used as
+                 * the max tx Nss, even for these higher bandwidths.
+                 * Similarly for max_rx_nss*.
+                 */
+                max_tx_nss_160: 4,  /* bits 11:8  - 160 MHz */
+                max_rx_nss_160: 4,  /* bits 15:12 - 160 MHz */
+                max_tx_nss_320: 4,  /* bits 19:16 - 320 MHz */
+                max_rx_nss_320: 4,  /* bits 23:20 - 320 MHz */
+                reserved2:  8; /* bits 31:24 */
         };
     };
 
