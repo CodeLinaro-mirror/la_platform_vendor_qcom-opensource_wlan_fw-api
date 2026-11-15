@@ -291,9 +291,10 @@
  * 3.161 Add rxdma1_status_ring fields in rx_ring_selection_cfg.
  * 3.162 Add phy_err_mask_cont2,3 fields in htt_rx_ring_selection_cfg_t.
  * 3.163 Add MLO relay-sync START/COMPLETE phase indication.
+ * 3.164 Add UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY flag def.
  */
 #define HTT_CURRENT_VERSION_MAJOR 3
-#define HTT_CURRENT_VERSION_MINOR 163
+#define HTT_CURRENT_VERSION_MINOR 164
 
 #define HTT_NUM_TX_FRAG_DESC  1024
 
@@ -11260,7 +11261,8 @@ PREPACK struct htt_h2t_sawf_def_queues_map_report_req {
  *          b'2     - do_post_reset_complete
  *          b'3     - initiate_umac_recovery
  *          b'4     - initiate_target_recovery_sync_using_umac
- *          b'5:31  - rsvd_t2h
+ *          b'5     - indicate_target_recovery
+ *          b'6:31  - rsvd_t2h
  * dword2 - b'0     - pre_reset_done
  *          b'1     - post_reset_start_done
  *          b'2     - post_reset_complete_done
@@ -11281,7 +11283,8 @@ PREPACK typedef struct {
          * BIT [4]        :- T2H msg to indicate to Host that
          *                   a trigger request for MLO UMAC Recovery
          *                   is received for Mode-1 Target Recovery.
-         * BIT [31 : 5]   :- reserved
+         * BIT [5]        :- T2H msg to indicate current target recovery.
+         * BIT [31 : 6]   :- reserved
          */
         A_UINT32 t2h_msg;
         struct {
@@ -11291,7 +11294,8 @@ PREPACK typedef struct {
                 do_post_reset_complete:                    1, /* BIT [2]    */
                 initiate_umac_recovery:                    1, /* BIT [3]    */
                 initiate_target_recovery_sync_using_umac:  1, /* BIT [4]    */
-                rsvd_t2h:                                 27; /* BIT [31:5] */
+                indicate_target_recovery:                  1, /* BIT [5]    */
+                rsvd_t2h:                                 26; /* BIT [31:6] */
         };
     };
 
@@ -11378,6 +11382,19 @@ PREPACK typedef struct {
         HTT_CHECK_SET_VAL(HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INITIATE_TARGET_RECOVERY_SYNC_USING_UMAC, _val); \
         ((word1) |= ((_val) << HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INITIATE_TARGET_RECOVERY_SYNC_USING_UMAC_S));\
     } while (0)
+
+/* dword1 - b'5 - indicate_target_recovery */
+#define HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_M 0x00000020
+#define HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_S 5
+#define HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_GET(word1) \
+    (((word1) & HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_M) >> \
+     HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_S)
+#define HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_SET(word1, _val) \
+    do { \
+        HTT_CHECK_SET_VAL(HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY, _val); \
+        ((word1) |= ((_val) << HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_INDICATE_TARGET_RECOVERY_S));\
+    } while (0)
+
 
 /* dword2 - b'0 - pre_reset_done */
 #define HTT_UMAC_HANG_RECOVERY_MSG_SHMEM_PRE_RESET_DONE_M 0x00000001

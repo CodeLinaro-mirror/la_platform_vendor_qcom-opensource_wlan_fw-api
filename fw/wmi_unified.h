@@ -21342,7 +21342,10 @@ typedef enum {
      *      bit=1 - host suppresses the mode's auto-enablement trigger
      * To suppress a mode, send this param before PEER_ASSOC.
      */
-    WMI_VDEV_PARAM_SUPPRESS_FW_UHR_OPMODE_AUTO_EN, /* 0xD7 */
+    WMI_VDEV_PARAM_SUPPRESS_FW_UHR_OPMODE_AUTO_EN,        /* 0xD7 */
+
+    /** force OFDM rate for ARP/notify on CCK-unresponsive APs */
+    WMI_VDEV_PARAM_SET_NOTIFY_RATE,                       /* 0xD8 */
 
 
     /*=== ADD NEW VDEV PARAM TYPES ABOVE THIS LINE ===
@@ -24853,6 +24856,7 @@ typedef struct {
     /*
      * Followed by this TLV array, which may carry 1 element when corresponding mode is set in enable bitmap.
      *   wmi_vdev_uhr_dps_mode_params  dps_mode_params[];
+     *   wmi_vdev_uhr_npca_mode_params npca_mode_params[];
      */
 } wmi_vdev_uhr_mode_config_cmd_fixed_param;
 
@@ -24867,6 +24871,29 @@ typedef struct {
      */
     A_UINT32 dps_mode_param;
 } wmi_vdev_uhr_dps_mode_params;
+
+typedef enum {
+    WMI_NPCA_PPDU_BW_20M = 0,
+    WMI_NPCA_PPDU_BW_40M = 1,
+    WMI_NPCA_PPDU_BW_80M = 2,
+    WMI_NPCA_PPDU_BW_160M = 3,
+    WMI_NPCA_PPDU_BW_20M_PLUS_40M = 4,
+    WMI_NPCA_PPDU_BW_40M_PLUS_80M = 5,
+    WMI_NPCA_PPDU_BW_80M_PLUS_160M = 6,
+} wmi_npca_ppdu_bw;
+
+typedef struct {
+    A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_vdev_uhr_npca_mode_params */
+    /* allowed_npca_ppdu_bw_bitmap:
+     * If bitmap is non-zero:
+     *      Restrict Tx PPDU BW (on NPCA-Primary) to only the BWs mentioned
+     *      in the bitmap.
+     *      Each bit corresponds a BW mentioned in enum wmi_npca_ppdu_bw
+     * If bitmap is zero:
+     *      There is no restriction on Tx PPDU BW (on NPCA-Primary).
+     */
+    A_UINT32 allowed_npca_ppdu_bw_bitmap;
+} wmi_vdev_uhr_npca_mode_params;
 
 #define WMI_VDEV_UHR_DPS_ICF_REQUIRED_GET(_var) WMI_GET_BITS(_var, 0, 1)
 #define WMI_VDEV_UHR_DPS_ICF_REQUIRED_SET(_var, _val) WMI_SET_BITS(_var, 0, 1, _val)
@@ -26239,6 +26266,30 @@ typedef struct {
     A_UINT32 band_weight_6GHz;
 } wmi_roam_cnd_vendor_scoring_param;
 
+
+#define WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_GET(word32) \
+    WMI_GET_BITS(word32, 0, 1)
+#define WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_SET(word32, val) \
+    WMI_SET_BITS(word32, 0, 1, val)
+
+typedef struct {
+    A_UINT32 tlv_header; /** TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_roam_host_security_profile_param */
+    union {
+        struct {
+            A_UINT32
+                /* security_profile_supported:
+                 * 1 => security_profile_bitmap valid, 0 => ignore
+                 * Use WMI_ROAM_HOST_SECURITY_PROFILE_SUPPORTED_GET,SET macros.
+                 */
+                security_profile_supported: 1,
+                reserved: 31;
+        };
+        A_UINT32 word32__security_profile_supported;
+    };
+    /* Bit N set => Security Profile N (802.11bn) supported by host */
+    A_UINT32 security_profile_bitmap;
+} wmi_roam_host_security_profile_param;
+
 /** Support early stop roaming scanning when finding a strong candidate AP
  * A 'strong' candidate is
  * 1) Is eligible candidate
@@ -26422,6 +26473,15 @@ typedef struct {
  *     wmi_owe_ap_profile owe_ap_profile[]
  *     A_UINT32 authmode_list[] <-- List of authmode allowed for roaming.
  *         Refer WMI_AUTH_ for authmode values.
+ *     A_UINT32 auth_algo_list[] <-- IEEE Authentication Algorithm Numbers
+ *         supported by host for roaming (e.g. 8 = IEEE 802.1X authentication
+ *         utilizing Authentication frames, 802.11bi).
+ *         The auth_algo field is applicable only to 802.1X-over-auth cases,
+ *         as no new AKM is defined for this authentication method.
+ *         Used for WiFi7 (non security profile) 1x-over-auth selection.
+ *         Empty => not supported.
+ *     wmi_roam_host_security_profile_param
+ *         roam_host_security_profile_param_list[]
  */
 } wmi_roam_ap_profile_fixed_param;
 
@@ -31936,6 +31996,25 @@ typedef struct
     A_UINT32 scan_req_id;
     /** Reason for status. 0 = default */
     A_UINT32 reason;
+    /** total_scan_duration_ms:
+     * Total LPI scan duration in milliseconds.
+     *  Measured from the instant the scan engine starts the LPI scan until
+     *  the scan completes on all requested channels. Time the scan spent off
+     *  air after being preempted or suspended by a higher priority scan is
+     *  excluded, so this reports scanning time only. Time the request waited
+     *  in the scan scheduler queue before starting is also excluded.
+     *  Valid only when status == WMI_LPI_STATUS_SCAN_REQ_COMPLED, 0 otherwise.
+     */
+    A_UINT32 total_scan_duration_ms;
+    /** is_wow_entire_scan:
+     * Indicates whether the target stayed in WoW for the complete scan.
+     *  1 - target was already in WoW when the scan started and remained in
+     *      WoW until the scan completed on all channels.
+     *  0 - target was not in WoW when the scan started, or WoW was
+     *      exited / resumed at any point before the scan completed.
+     *  Valid only when status == WMI_LPI_STATUS_SCAN_REQ_COMPLED, 0 otherwise.
+     */
+    A_UINT32 is_wow_entire_scan;
 }  wmi_lpi_status_event_fixed_param;
 
 /**
@@ -43236,7 +43315,15 @@ typedef struct {
     };
 } WMI_MAC_PHY_CAPABILITIES_EXT;
 
-/* WMI Maximum Tx/Rx NSS information */
+/* WMI Maximum Tx/Rx NSS information - nss_info bit layout:
+ * Bits  3:0  - Max Tx NSS for 20/40/80 MHz
+ * Bits  7:4  - Max Rx NSS for 20/40/80 MHz
+ * Bits 11:8  - Max Tx NSS for 160 MHz
+ * Bits 15:12 - Max Rx NSS for 160 MHz
+ * Bits 19:16 - Max Tx NSS for 320 MHz
+ * Bits 23:20 - Max Rx NSS for 320 MHz
+ * Bits 31:24 - Reserved
+ */
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_SET(param, value) \
     WMI_SET_BITS(param, 0, 4, value)
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_GET(dword) \
@@ -43246,6 +43333,26 @@ typedef struct {
     WMI_SET_BITS(param, 4, 4, value)
 #define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_GET(dword) \
     WMI_GET_BITS(dword, 4, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_160_SET(param, value) \
+    WMI_SET_BITS(param, 8, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_160_GET(dword) \
+    WMI_GET_BITS(dword, 8, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_160_SET(param, value) \
+    WMI_SET_BITS(param, 12, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_160_GET(dword) \
+    WMI_GET_BITS(dword, 12, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_320_SET(param, value) \
+    WMI_SET_BITS(param, 16, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_TX_NSS_320_GET(dword) \
+    WMI_GET_BITS(dword, 16, 4)
+
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_320_SET(param, value) \
+    WMI_SET_BITS(param, 20, 4, value)
+#define WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_RX_NSS_320_GET(dword) \
+    WMI_GET_BITS(dword, 20, 4)
 
 typedef struct {
     A_UINT32 tlv_header; /* TLV tag and len; tag equals WMITLV_TAG_STRUC_WMI_MAC_PHY_CAPABILITIES_EXT2 */
@@ -43306,17 +43413,32 @@ typedef struct {
     wmi_ppe_threshold uhr_ppet5G;
 
     /* nss_info:
-     * Bits  3:0  - Maximum suported Tx NSS
-     * Bits  7:4  - Maximum suported Rx NSS
-     * Bits 31:8  - Reserved
+     * Bits  3:0  - Maximum suported Tx NSS for 20/4/80 MHz
+     * Bits  7:4  - Maximum suported Rx NSS for 20/4/80 MHz
+     * Bits 11:8  - Maximum supported Tx NSS for 160 MHz
+     * Bits 15:12 - Maximum supported Rx NSS for 160 MHz
+     * Bits 19:16 - Maximum supported Tx NSS for 320 MHz
+     * Bits 23:20 - Maximum supported Rx NSS for 320 MHz
+     * Bits 31:24 - Reserved
+     * Use WMI_MAC_PHY_CAPABILITIES_EXT2_MAX_[TX|RX]_NSS[_160|_320]_[GET|SET].
      */
     union {
         A_UINT32 nss_info;
         struct {
             A_UINT32
-                max_tx_nss: 4,
-                max_rx_nss: 4,
-                reserved2: 24;
+                max_tx_nss: 4, /* bits  3:0  - 20/40/80 MHz */
+                max_rx_nss: 4, /* bits  7:4  - 20/40/80 MHz */
+                /*
+                 * If max_tx_nss_160 or max_tx_nss_320 value is 0,
+                 * then the above max_tx_nss value shall be used as
+                 * the max tx Nss, even for these higher bandwidths.
+                 * Similarly for max_rx_nss*.
+                 */
+                max_tx_nss_160: 4,  /* bits 11:8  - 160 MHz */
+                max_rx_nss_160: 4,  /* bits 15:12 - 160 MHz */
+                max_tx_nss_320: 4,  /* bits 19:16 - 320 MHz */
+                max_rx_nss_320: 4,  /* bits 23:20 - 320 MHz */
+                reserved2:  8; /* bits 31:24 */
         };
     };
 
@@ -43326,6 +43448,13 @@ typedef struct {
      */
     A_UINT32 uhr_cap_dbe_info_2G[WMI_MAX_UHRCAP_DBE_SIZE];
     A_UINT32 uhr_cap_dbe_info_5G[WMI_MAX_UHRCAP_DBE_SIZE];
+
+    /*
+     * Security profiles (802.11bn) supported by FW, valid when
+     * WMI_SERVICE_SECURITY_PROFILE_SUPPORT is set.
+     * Bit N set => Security Profile N is supported.
+     */
+    A_UINT32 security_profile_bitmap;
 } WMI_MAC_PHY_CAPABILITIES_EXT2;
 
 #define WMI_CAP_EXT2_PDEV_TO_LINK_MAP_PDEV_ID_GET(pdev_to_link_map_word32) \
@@ -49839,11 +49968,21 @@ typedef struct {
 
     A_UINT32 vdev_id;
     A_UINT32 status; /* Refer WMI_SMD_START_STATUS_CODE */
+
     /* kck_len:
      * Valid when per AP-MLD ptk mode is used, KCK is used to
      * calculate MIC in ST execution request frame.
      */
-   A_UINT32 kck_len;
+    A_UINT32 kck_len;
+
+    /* mic_len:
+     * Valid when per AP-MLD ptk mode is used, length of MIC in mic[] TLV.
+     * MIC is carried in the MIC element of the ST execution request frame,
+     * computed by host as the first MMM octets of
+     * HMAC-HASH(PTK-KCK, SPA || AA || SNonce || ANonce) (802.11bn 37.16.4.2),
+     * MMM being half the hash output length.
+     */
+    A_UINT32 mic_len;
 
     /*
      * This fixed_param TLV is followed by the below TLVs:
@@ -49851,6 +49990,7 @@ typedef struct {
      * A_UINT8 smd_transition_ie[];
      * wmi_prep_resp_status_list status_list[];
      * A_UINT8 kck[];
+     * A_UINT8 mic[];
      */
 } wmi_roam_smd_start_status_cmd_fixed_param;
 
@@ -59463,6 +59603,8 @@ typedef struct {
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_RESPONDER_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 9, 1, value)
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_RANGE_REPORT_SUPPORT_GET(flags)  WMI_GET_BITS(flags, 10, 1)
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_RANGE_REPORT_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 10, 1, value)
+#define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_SUPPORT_GET(flags)  WMI_GET_BITS(flags, 11, 1)
+#define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 11, 1, value)
 
 #define WMI_RTT_PEER_MEAS_CAPS_MAX_BURST_EXPONENTS_GET(caps)  WMI_GET_BITS(caps, 0, 8)
 #define WMI_RTT_PEER_MEAS_CAPS_MAX_BURST_EXPONENTS_SET(caps, value) WMI_SET_BITS(caps, 0, 8, value)
@@ -59524,7 +59666,8 @@ typedef struct {
      * Bit 8      : Support Rsta role
      * Bit 9      : Support edca responder
      * Bit 10     : Support range report
-     * Bits 31-11 : Reserved
+     * Bit 11     : Legacy EDCA PEER ranging supported
+     * Bits 31-12 : Reserved
      */
     A_UINT32 ftm_support_flag;
     /** Bitmap of BW supported per wmi_channel_width enum */
@@ -59588,6 +59731,12 @@ typedef struct {
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_RANGE_REPORT_SET(flags, value) WMI_SET_BITS(flags, 8, 1, value)
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_SUPPRESS_PD_RESULT_GET(flags) WMI_GET_BITS(flags, 9, 1)
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_SUPPRESS_PD_RESULT_SET(flags, value) WMI_SET_BITS(flags, 9, 1, value)
+/*
+ * Bit 10 requests the legacy 11mc I2R FTM report policy.
+ * It is distinct from bit 6, which retains the 11az I2R LMR feedback meaning.
+ */
+#define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_I2R_FTM_REPORT_GET(flags) WMI_GET_BITS(flags, 10, 1)
+#define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_I2R_FTM_REPORT_SET(flags, value) WMI_SET_BITS(flags, 10, 1, value)
 
 #define WMI_RTT_PEER_MEAS_REQ_BURST_INFO_NUM_BURST_EXP_GET(info)  WMI_GET_BITS(info, 0, 8)
 #define WMI_RTT_PEER_MEAS_REQ_BURST_INFO_NUM_BURST_EXP_SET(info, value) WMI_SET_BITS(info, 0, 8, value)
@@ -59641,7 +59790,8 @@ typedef struct {
      * Bit 7      : RSTA (Operate as the RSTA in the measurement)
      * Bit 8      : Range Report
      * Bit 9      : Suppress PD result
-     * Bits 31-10 : Reserved
+     * Bit 10     : I2R FTM report request
+     * Bits 31-11 : Reserved
      */
     A_UINT32 control_flag;
     A_UINT32 burst_period; /* units = 100 ms */
@@ -59654,7 +59804,13 @@ typedef struct {
      * Bits 31-24 : ftmr_retries
      */
     A_UINT32 burst_info;
-    A_UINT32 min_time_between_measurements; /** In units of 100 us */
+    union {
+        /** In units of 100 us, for 11az */
+        A_UINT32 min_time_between_measurements;
+
+        /** Legacy 11mc TMR delta (100 us) */
+        A_UINT32 tmr_min_delta;
+    };
     A_UINT32 max_time_between_measurements; /** In units of 10 ms. */
     /**
      * Availability window sub elements
@@ -59675,6 +59831,13 @@ typedef struct {
      * Bits 31-10 : reserved
      */
     A_UINT32 params;
+
+    /** Ingress distance threshold in mm: lower 32 bits, then upper 32 bits. */
+    A_UINT32 ingress_dist_low;
+    A_UINT32 ingress_dist_high;
+    /** Egress distance threshold in mm: lower 32 bits, then upper 32 bits. */
+    A_UINT32 egress_dist_low;
+    A_UINT32 egress_dist_high;
 } wmi_rtt_peer_meas_req_peer_info;
 
 typedef struct {
@@ -59917,7 +60080,13 @@ typedef struct {
      * Bits 31-24 : max_r2i_sts
      */
     A_UINT32 ftm_11az_params;
-    A_UINT32 min_time_between_measurements; /** In units of 100 us */
+    union {
+        /** In units of 100 us, for 11az */
+        A_UINT32 min_time_between_measurements;
+
+        /** Legacy 11mc TMR delta (100 us) */
+        A_UINT32 tmr_min_delta;
+    };
     A_UINT32 max_time_between_measurements; /** In units of 10 ms */
 
     /**
