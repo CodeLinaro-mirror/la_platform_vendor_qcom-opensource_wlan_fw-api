@@ -59603,6 +59603,8 @@ typedef struct {
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_RESPONDER_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 9, 1, value)
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_RANGE_REPORT_SUPPORT_GET(flags)  WMI_GET_BITS(flags, 10, 1)
 #define WMI_RTT_PEER_MEAS_CAPS_FTM_RANGE_REPORT_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 10, 1, value)
+#define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_SUPPORT_GET(flags)  WMI_GET_BITS(flags, 11, 1)
+#define WMI_RTT_PEER_MEAS_CAPS_FTM_EDCA_SUPPORT_SET(flags, value) WMI_SET_BITS(flags, 11, 1, value)
 
 #define WMI_RTT_PEER_MEAS_CAPS_MAX_BURST_EXPONENTS_GET(caps)  WMI_GET_BITS(caps, 0, 8)
 #define WMI_RTT_PEER_MEAS_CAPS_MAX_BURST_EXPONENTS_SET(caps, value) WMI_SET_BITS(caps, 0, 8, value)
@@ -59664,7 +59666,8 @@ typedef struct {
      * Bit 8      : Support Rsta role
      * Bit 9      : Support edca responder
      * Bit 10     : Support range report
-     * Bits 31-11 : Reserved
+     * Bit 11     : Legacy EDCA PEER ranging supported
+     * Bits 31-12 : Reserved
      */
     A_UINT32 ftm_support_flag;
     /** Bitmap of BW supported per wmi_channel_width enum */
@@ -59728,6 +59731,12 @@ typedef struct {
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_RANGE_REPORT_SET(flags, value) WMI_SET_BITS(flags, 8, 1, value)
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_SUPPRESS_PD_RESULT_GET(flags) WMI_GET_BITS(flags, 9, 1)
 #define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_SUPPRESS_PD_RESULT_SET(flags, value) WMI_SET_BITS(flags, 9, 1, value)
+/*
+ * Bit 10 requests the legacy 11mc I2R FTM report policy.
+ * It is distinct from bit 6, which retains the 11az I2R LMR feedback meaning.
+ */
+#define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_I2R_FTM_REPORT_GET(flags) WMI_GET_BITS(flags, 10, 1)
+#define WMI_RTT_PEER_MEAS_REQ_CTRL_FLAG_I2R_FTM_REPORT_SET(flags, value) WMI_SET_BITS(flags, 10, 1, value)
 
 #define WMI_RTT_PEER_MEAS_REQ_BURST_INFO_NUM_BURST_EXP_GET(info)  WMI_GET_BITS(info, 0, 8)
 #define WMI_RTT_PEER_MEAS_REQ_BURST_INFO_NUM_BURST_EXP_SET(info, value) WMI_SET_BITS(info, 0, 8, value)
@@ -59781,7 +59790,8 @@ typedef struct {
      * Bit 7      : RSTA (Operate as the RSTA in the measurement)
      * Bit 8      : Range Report
      * Bit 9      : Suppress PD result
-     * Bits 31-10 : Reserved
+     * Bit 10     : I2R FTM report request
+     * Bits 31-11 : Reserved
      */
     A_UINT32 control_flag;
     A_UINT32 burst_period; /* units = 100 ms */
@@ -59794,7 +59804,13 @@ typedef struct {
      * Bits 31-24 : ftmr_retries
      */
     A_UINT32 burst_info;
-    A_UINT32 min_time_between_measurements; /** In units of 100 us */
+    union {
+        /** In units of 100 us, for 11az */
+        A_UINT32 min_time_between_measurements;
+
+        /** Legacy 11mc TMR delta (100 us) */
+        A_UINT32 tmr_min_delta;
+    };
     A_UINT32 max_time_between_measurements; /** In units of 10 ms. */
     /**
      * Availability window sub elements
@@ -59815,6 +59831,13 @@ typedef struct {
      * Bits 31-10 : reserved
      */
     A_UINT32 params;
+
+    /** Ingress distance threshold in mm: lower 32 bits, then upper 32 bits. */
+    A_UINT32 ingress_dist_low;
+    A_UINT32 ingress_dist_high;
+    /** Egress distance threshold in mm: lower 32 bits, then upper 32 bits. */
+    A_UINT32 egress_dist_low;
+    A_UINT32 egress_dist_high;
 } wmi_rtt_peer_meas_req_peer_info;
 
 typedef struct {
@@ -60057,7 +60080,13 @@ typedef struct {
      * Bits 31-24 : max_r2i_sts
      */
     A_UINT32 ftm_11az_params;
-    A_UINT32 min_time_between_measurements; /** In units of 100 us */
+    union {
+        /** In units of 100 us, for 11az */
+        A_UINT32 min_time_between_measurements;
+
+        /** Legacy 11mc TMR delta (100 us) */
+        A_UINT32 tmr_min_delta;
+    };
     A_UINT32 max_time_between_measurements; /** In units of 10 ms */
 
     /**
