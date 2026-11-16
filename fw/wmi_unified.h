@@ -49818,7 +49818,12 @@ typedef enum {
      *         Connect to MLO WPA2 EHT APs in MLO
      *         (PMF capable is mandatory).
      *
-     * BIT 4 - 15 - reserved for future WPA2 security configs
+     * BIT 4 - 14 - reserved for future WPA2 security configs
+     *
+     * BIT 15 - WLAN_CRYPTO_NO_RSN_ALLOW_NON_MLO_EHT:
+     *          Connect to non-MLO EHT APs that have no RSN IE — covers
+     *          WPA1 (CCMP or TKIP cipher) and open/no-security APs.
+     *          Only valid for non-MLO EHT (no PMF, no MLO).
      *
      * BIT 16 - WLAN_CRYPTO_WPA3_SAE_ALLOW_NON_MLO_EHT_HNP:
      *          Connect to non-MLO/MLO WPA3-SAE without support for H2E
@@ -49832,6 +49837,8 @@ typedef enum {
     WLAN_CRYPTO_WPA2_ALLOW_MLO                  = 0x00000002,
     WLAN_CRYPTO_WPA2_ALLOW_NON_MLO_EHT_MFPC_SET = 0x00000004,
     WLAN_CRYPTO_WPA2_ALLOW_MLO_MFPC_SET         = 0x00000008,
+
+    WLAN_CRYPTO_NO_RSN_ALLOW_NON_MLO_EHT        = 0x00008000,
 
     WLAN_CRYPTO_WPA3_SAE_ALLOW_NON_MLO_EHT_HNP  = 0x00010000,
     WLAN_CRYPTO_WPA3_SAE_ALLOW_MLO_HNP          = 0x00020000,
