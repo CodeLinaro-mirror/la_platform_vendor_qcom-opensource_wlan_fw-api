@@ -7140,6 +7140,21 @@ typedef struct {
      * B8-B31: reserved
      */
     A_UINT32 mld_parameter;
+    /**
+     * Maximum number of 6 GHz channels in this scan request for which
+     * the extended dwell time below may apply;
+     * 0 means the host did not set this field, so FW uses the default
+     * 6 GHz extended channel configured from host.
+     */
+    A_UINT32 max_6g_extended_channels;
+    /**
+     * Dwell time in msec to apply on a 6 GHz channel that qualifies
+     * for the extended-dwell gate (see WMI_SCAN_FLAG_EXT_6GHZ_EXTEND_xxx
+     * and max_6g_extended_channels above);
+     * 0 means the host did not set this field, so FW uses the default
+     * 6 GHz dwell time configured from host.
+     */
+    A_UINT32 dwell_time_6g_extended;
 
 /**
  * TLV (tag length value) parameters follow the scan_cmd
@@ -7345,6 +7360,19 @@ typedef enum {
 /* FORCE_AUX_ALL: Force scan to use AUX MAC for all the scan channels */
 #define WMI_SCAN_FLAG_EXT_FORCE_AUX_ALL          0x00400000
 
+/*
+ * Flags for the 6 GHz extended-dwell feature, used with
+ * max_6g_extended_channels and dwell_time_6g_extended above.
+ */
+/* 6GHZ_EXTEND_IF_FOUND_VIA_RNR:
+ * Apply the extended dwell only to a 6 GHz channel confirmed
+ * via RNR/11k-v prior discovery.
+ */
+#define WMI_SCAN_FLAG_EXT_6GHZ_EXTEND_IF_FOUND_VIA_RNR  0x00800000
+/* Apply the extended dwell only to 6 GHz non-PSC channels. */
+#define WMI_SCAN_FLAG_EXT_6GHZ_EXTEND_ONLY_FOR_NON_PSC  0x01000000
+/* Apply the extended dwell only to 6 GHz PSC channels. */
+#define WMI_SCAN_FLAG_EXT_6GHZ_EXTEND_ONLY_FOR_PSC      0x02000000
 
 /**
  * new 6 GHz flags per chan (short ssid or bssid) in struct
@@ -31514,6 +31542,10 @@ typedef struct {
      * max AP entries per RESULT event; must be 1..capability max_batch_size
      */
     A_UINT32 max_batch_size;
+    /** See wmi_start_scan_cmd_fixed_param.max_6g_extended_channels. */
+    A_UINT32 max_6g_extended_channels;
+    /** See wmi_start_scan_cmd_fixed_param.dwell_time_6g_extended. */
+    A_UINT32 dwell_time_6g_extended;
 
 /**
  * TLV (tag length value) parameters follow the scan_cmd
