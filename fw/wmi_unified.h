@@ -29587,6 +29587,13 @@ typedef enum
     /* Leaky AP configuration when OUI matches */
     WMI_VENDOR_OUI_ACTION_CONFIGURE_LEAKY_AP = 21,
 
+    /*
+     * Force-copy SAE-SPMK capability from the Tx BSSID's beacon to all
+     * Non-Tx BSSID profiles in the same MBSSID group, for APs matching
+     * this vendor OUI
+     */
+    WMI_VENDOR_OUI_ACTION_SPMK_NONTX_INHERITANCE = 22,
+
 
     /*--- Add any action before this line ---*/
     WMI_VENDOR_OUI_ACTION_MAX_ACTION_ID,
