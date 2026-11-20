@@ -977,6 +977,13 @@ enum htt_dbg_ext_stats_type {
      */
     HTT_DBG_EXT_STATS_RX_EXT = 88,
 
+    /** HTT_DBG_EXT_STATS_TPC_CLPC_ANOMALY_SNAPSHOT
+     * PARAMS: none
+     * RESP MSG:
+     * - htt_stats_tpc_clpc_anomaly_snapshot_tlv
+     */
+    HTT_DBG_EXT_STATS_TPC_CLPC_ANOMALY_SNAPSHOT = 89,
+
 
     /* keep this last */
     HTT_DBG_NUM_EXT_STATS = 256,
@@ -19669,7 +19676,7 @@ typedef struct {
 
 
 
-/*===================== RX EXT Debug stats ==================== } */
+/*===================== RX EXT Debug stats ==================== { */
 
 /* ================= dword_rx_params ================= */
 #define HTT_STATS_RX_EXT_MCS_M           0x000000FF
@@ -19725,5 +19732,34 @@ typedef struct {
 } htt_stats_rx_ext_tlv;
 
 /*===================== End RX EXT Debug stats ==================== } */
+
+/*===================== TPC CLPC Anomaly Snapshot stats ================== { */
+#define HTT_TPC_CLPC_ANOMALY_HISTORY_SIZE 10
+
+typedef struct {
+    A_UINT32 total_pkts;
+    A_UINT32 anomaly_pkts;
+    A_INT32  tgt_pwr;  /* dBm units */
+    A_INT32  meas_pwr; /* dBm units */
+    A_UINT32 pkt_type;
+    A_UINT32 glut_idx;
+    A_UINT32 dac_gain;
+
+    /* NOTE:
+     * No new fields can be added to this struct, since that would break
+     * backwards compatibility.  But the below reserved words can be
+     * repurposed to hold new information.
+     */
+    A_UINT32 reserved[3];
+} htt_tpc_clpc_anomaly_entry_t;
+
+typedef struct {
+    htt_tlv_hdr_t tlv_hdr;
+    A_UINT32      num_entries;   /* valid entries: 0–10, oldest-first */
+    htt_tpc_clpc_anomaly_entry_t entries[HTT_TPC_CLPC_ANOMALY_HISTORY_SIZE];
+} htt_stats_tpc_clpc_anomaly_snapshot_tlv;
+
+/*===================== TPC CLPC Anomaly Snapshot stats ================== } */
+
 
 #endif /* __HTT_STATS_H__ */
