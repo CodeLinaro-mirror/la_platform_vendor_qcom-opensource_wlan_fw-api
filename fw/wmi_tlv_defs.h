@@ -1695,6 +1695,8 @@ typedef enum {
     WMITLV_TAG_STRUC_wmi_pdev_set_tsync_role_cmd_fixed_param,
     WMITLV_TAG_STRUC_wmi_vdev_uhr_npca_mode_params,
     WMITLV_TAG_STRUC_wmi_roam_host_security_profile_param,
+    WMITLV_TAG_STRUC_wmi_get_modify_tx_plim_mode_cmd_fixed_param,
+    WMITLV_TAG_STRUC_wmi_modify_tx_plim_mode_event_fixed_param,
 } WMITLV_TAG_ID;
 /*
  * IMPORTANT: Please add _ALL_ WMI Commands Here.
@@ -2324,6 +2326,7 @@ typedef enum {
     OP(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID) \
     OP(WMI_PDEV_SET_TSYNC_ROLE_CMDID) \
     OP(WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID) \
+    OP(WMI_GET_MODIFY_TX_PLIM_MODE_CMDID) \
     /* add new CMD_LIST elements above this line */
 
 
@@ -2713,6 +2716,7 @@ typedef enum {
     OP(WMI_NAN_LOCAL_ULW_NOTIF_EVENTID) \
     OP(WMI_LPI_SCAN_CAPABILITIES_EVENTID) \
     OP(WMI_LPI_SCAN_READY_EVENTID) \
+    OP(WMI_MODIFY_TX_PLIM_MODE_EVENTID) \
     /* add new EVT_LIST elements above this line */
 
 
@@ -6858,6 +6862,11 @@ WMITLV_CREATE_PARAM_STRUC(WMI_ROAM_UPDATE_AUTH_STATUS_CMDID);
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_lpi_get_scan_capabilities_cmd_fixed_param, wmi_lpi_get_scan_capabilities_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
 WMITLV_CREATE_PARAM_STRUC(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID);
 
+/* WMI command to get the current operating plim mode for GTAS */
+#define WMITLV_TABLE_WMI_GET_MODIFY_TX_PLIM_MODE_CMDID(id,op,buf,len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_get_modify_tx_plim_mode_cmd_fixed_param, wmi_get_modify_tx_plim_mode_cmd_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_GET_MODIFY_TX_PLIM_MODE_CMDID);
+
 
 
 /************************** TLV definitions of WMI events *******************************/
@@ -9401,6 +9410,11 @@ WMITLV_CREATE_PARAM_STRUC(WMI_LPI_SCAN_CAPABILITIES_EVENTID);
 #define WMITLV_TABLE_WMI_LPI_SCAN_READY_EVENTID(id,op,buf,len) \
     WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_lpi_scan_ready_event_fixed_param, wmi_lpi_scan_ready_event_fixed_param, fixed_param, WMITLV_SIZE_FIX)
 WMITLV_CREATE_PARAM_STRUC(WMI_LPI_SCAN_READY_EVENTID);
+
+/* WMI event to send back the current operating plim mode for GTAS*/
+#define WMITLV_TABLE_WMI_MODIFY_TX_PLIM_MODE_EVENTID(id, op , buf, len) \
+    WMITLV_ELEM(id,op,buf,len, WMITLV_TAG_STRUC_wmi_modify_tx_plim_mode_event_fixed_param, wmi_modify_tx_plim_mode_event_fixed_param, fixed_param, WMITLV_SIZE_FIX)
+WMITLV_CREATE_PARAM_STRUC(WMI_MODIFY_TX_PLIM_MODE_EVENTID);
 
 
 #ifdef __cplusplus

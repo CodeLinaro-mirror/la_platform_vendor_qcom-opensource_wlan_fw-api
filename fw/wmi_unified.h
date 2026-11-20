@@ -1462,6 +1462,9 @@ typedef enum {
     /** Set adaptive-hysteresis RSSI monitoring config command */
     WMI_RSSI_ADAPTIVE_BREACH_MONITOR_CONFIG_CMDID,
 
+    /* WMI command for host to query the current operating plim mode(none/boost/backoff)*/
+    WMI_GET_MODIFY_TX_PLIM_MODE_CMDID,
+
 
     /*  Offload 11k related requests */
     WMI_11K_OFFLOAD_REPORT_CMDID = WMI_CMD_GRP_START_ID(WMI_GRP_11K_OFFLOAD),
@@ -2702,6 +2705,9 @@ typedef enum {
 
     /** event to report adaptive-hysteresis RSSI breach events */
     WMI_RSSI_ADAPTIVE_BREACH_EVENTID,
+
+    /* WMI event to send plim mode */
+    WMI_MODIFY_TX_PLIM_MODE_EVENTID,
 
 
     /* GPIO Event */
@@ -45606,6 +45612,7 @@ static INLINE A_UINT8 *wmi_id_to_name(A_UINT32 wmi_command)
         WMI_RETURN_STRING(WMI_LPI_GET_SCAN_CAPABILITIES_CMDID);
         WMI_RETURN_STRING(WMI_PDEV_SET_TSYNC_ROLE_CMDID);
         WMI_RETURN_STRING(WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID);
+        WMI_RETURN_STRING(WMI_GET_MODIFY_TX_PLIM_MODE_CMDID);
     }
 
     return (A_UINT8 *) "Invalid WMI cmd";
@@ -57951,6 +57958,11 @@ typedef struct {
     A_UINT32 dsi_id;
 } wmi_get_tx_power_calling_cmd_fixed_param;
 
+typedef struct {
+    /* WMITLV_TAG_STRUC_wmi_get_modify_tx_plim_mode_cmd_fixed_param */
+    A_UINT32 tlv_header;
+} wmi_get_modify_tx_plim_mode_cmd_fixed_param;
+
 /* Element ID 61 (HT Operation) is present (see HT 7.3.2) */
 #define WIFI_CACHED_SCAN_RESULT_FLAGS_HT_OPS_PRESENT_GET(flags)  WMI_GET_BITS(flags, 0, 1)
 #define WIFI_CACHED_SCAN_RESULT_FLAGS_HT_OPS_PRESENT_SET(flags, value) WMI_SET_BITS(flags, 0, 1, value)
@@ -58071,6 +58083,18 @@ typedef struct  {
      */
 } wmi_plimit_table_event_fixed_param;
 
+typedef struct {
+    A_UINT32 tlv_header;  /* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_modify_tx_plim_mode_event_fixed_param */
+    A_UINT32 status; /* 0 = success, 1 = failure */
+    /* mode:
+     * Current TX power limit mode, takes values from enum
+     * wmi_plim_direction_type:
+     *     WMI_PLIM_DIRECTION_NONE = restored
+     *     WMI_PLIM_DIRECTION_INCREASE = boost
+     *     WMI_PLIM_DIRECTION_DECREASE = backoff
+     */
+    A_UINT32 mode;
+} wmi_modify_tx_plim_mode_event_fixed_param;
 
 #define WMI_POWER_BOOST_CAPABILITIES_PHY_ID_GET(word32)        WMI_GET_BITS(word32, 0, 4)
 #define WMI_POWER_BOOST_CAPABILITIES_PHY_ID_SET(word32, value) WMI_SET_BITS(word32, 0, 4, value)
