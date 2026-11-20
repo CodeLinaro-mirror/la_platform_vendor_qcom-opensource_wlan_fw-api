@@ -190,6 +190,13 @@ typedef enum {
   WLAN_MODULE_PHYLIB_PHYDBG,            /* 0x93 */
   WLAN_MODULE_PHYLIB_RRI,               /* 0x94 */
   WLAN_MODULE_PHYLIB_SSCAN,             /* 0x95 */
+  /*
+   * The PHYLIB_SSCAN and TIME_SYNC module IDs are used in disjoint
+   * FW instances, so the same module ID can be used for both purposes.
+   * (But note that the PHYLIB_SSCAN module ID will anyway imminently be
+   * moved to use a different value.)
+   */
+  WLAN_MODULE_TIME_SYNC = 0x95,         /* 0x95 */
 
   WLAN_MODULE_UHR,                      /* 0x96 */
   WLAN_MODULE_USD,                      /* 0x97 */
