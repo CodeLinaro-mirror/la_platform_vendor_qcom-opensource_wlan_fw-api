@@ -43937,7 +43937,18 @@ typedef struct {
 #define WMI_UHRCAP_MAC_EXTENDED_CHANNEL_USAGE_SUPPORT_SET(uhr_cap_mac, value) \
     WMI_SET_BITS(uhr_cap_mac[1], 10, 1, value)
 
-/* Bits 43-63 --- Reserved */
+/*
+ * Bits 43-45: Post Update Notification Interval (802.11bn D2.1)
+ * Number of TBTTs; AP value = dot11UHRParamUpdatePostNotificationInterval,
+ * reserved for a non-AP STA.
+ */
+#define WMI_UHRCAP_MAC_POST_UPDATE_NOTIF_INTERVAL_GET(uhr_cap_mac) \
+    WMI_GET_BITS(uhr_cap_mac[1], 11, 3)
+#define WMI_UHRCAP_MAC_POST_UPDATE_NOTIF_INTERVAL_SET(uhr_cap_mac, value) \
+    WMI_SET_BITS(uhr_cap_mac[1], 11, 3, value)
+
+
+/* Bits 46-63 --- Reserved */
 
 /*
  * NOTE: uhr_cap_mac[2] and uhr_cap_mac[3] (bits 64-127) are reserved.
