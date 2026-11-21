@@ -7551,6 +7551,8 @@ typedef struct {
     A_UINT32 wifi_version;
     /** 11BN DL MU MIMO 2xLDPC count */
     A_UINT32 bn_mu_mimo_tx_2xldpc;
+    /* Stats for iMCS 1.1, 3.1, 4.1, 7.1 */
+    A_UINT32 bn_mu_mimo_mcs_ext_3[HTT_TX_PDEV_STATS_NUM_EXTRA3_MCS_COUNTERS];
 } htt_stats_tx_pdev_be_bn_rate_stats_tlv;
 /* preserve old 11be name alias for new 11be + 11bn name */
 typedef htt_stats_tx_pdev_be_bn_rate_stats_tlv
