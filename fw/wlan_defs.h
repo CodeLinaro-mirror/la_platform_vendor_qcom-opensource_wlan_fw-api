@@ -1345,7 +1345,7 @@ typedef enum {
 /** MGMT RX REO Changes */
 /* Macros for having versioning info for compatibility check between host and firmware */
 #define MLO_SHMEM_MAJOR_VERSION 2
-#define MLO_SHMEM_MINOR_VERSION 1
+#define MLO_SHMEM_MINOR_VERSION 2
 
 /** Helper Macros for tlv header of the given tlv buffer */
 /* Size of the TLV Header which is the Tag and Length fields */
@@ -1429,6 +1429,7 @@ typedef enum {
     MLO_SHMEM_TLV_STRUCT_MLO_GLB_H_SHMEM,
     MLO_SHMEM_TLV_STRUCT_MLO_GLB_CHIP_CRASH_INFO,
     MLO_SHMEM_TLV_STRUCT_MLO_GLB_PER_CHIP_CRASH_INFO,
+    MLO_SHMEM_TLV_STRUCT_MLO_GLB_RELAY_TIME_SNAPSHOT_CONTROL,
 } MLO_SHMEM_TLV_TAG_ID;
 
 /** Helper macro for params GET/SET of mgmt_rx_reo_snapshot */
@@ -1851,6 +1852,163 @@ typedef struct {
 A_COMPILE_TIME_ASSERT(check_mlo_glb_chip_crash_info,
         (((sizeof(mlo_glb_chip_crash_info) % sizeof(A_UINT64) == 0x0))));
 
+/*
+ * Shared-memory record for relay snapshots and host time monitoring.
+ * Host writes WLAN host timer (host_*) and NSS clock (nss_*) seconds and
+ * sub-seconds for the unified time view.
+ *
+ * Debug snapshots (enabled by unified_time_view_debug_enabled):
+ * Firmware assigns a non-zero firmware_relay_started_sequence_id per round.
+ * After all valid links publish their snapshots, firmware writes the same ID
+ * to firmware_relay_completed_sequence_id.
+ * Host consumes snapshots only when both IDs match and are non-zero, and
+ * each consumed entry has the same relay_sequence_id.
+ * After the application consumes a snapshot, host writes its sequence ID to
+ * host_consumed_sequence_id.
+ *
+ * Time monitoring and coarse correction:
+ * Host compares firmware_relay_timer_seconds with its WLAN host timer seconds.
+ * If they differ, host sends a QMI coarse-correction request to the time-sync
+ * master link. Otherwise, it keeps monitoring.
+ * Firmware applies the host seconds from the request. This path does not
+ * use the debug snapshot handshake.
+ *
+ * link_snapshot[] stores per-link firmware timer snapshots by hw_link_id.
+ */
+/*
+ * Fixed capacity of link_snapshot[], shared by host and firmware to keep the
+ * structure layout identical across firmware configurations. Firmware reports
+ * its configured HW link limit in max_hw_mlo_links.
+ */
+#define MLO_SHMEM_MAX_HW_LINKS 6
+
+typedef struct {
+    /* ---------- Firmware-updated fields (host reads) ---------- */
+
+    /*
+     * Standard shared-memory TLV header containing the structure tag and
+     * payload length. Firmware sets it at init, which also zeroes the whole
+     * structure. This field is not part of the relay snapshot handshake.
+     */
+    A_UINT32 tlv_header;
+
+    /*
+     * Firmware ID of the current or most recent relay round.
+     * Host requires a non-zero match with firmware_relay_completed_sequence_id
+     * before consuming snapshots. Matching IDs identify the same relay round.
+     */
+    A_UINT32 firmware_relay_started_sequence_id;
+
+    /*
+     * Firmware-owned completion marker. Firmware writes the started sequence
+     * here after every valid link publishes that sequence. It is not cleared
+     * when a new round starts. A non-zero match with the started sequence
+     * means the round is complete.
+     */
+    A_UINT32 firmware_relay_completed_sequence_id;
+
+    /*
+     * Seconds sampled from the last daisy-chain link in both root and repeater
+     * modes. Firmware updates this at relay end, with or without coarse
+     * correction. Host requests coarse correction on the time-sync master
+     * link if this differs from WLAN host timer seconds; otherwise it keeps
+     * monitoring.
+     */
+    A_UINT32 firmware_relay_timer_seconds;
+
+    /*
+     * Sub-seconds from the last daisy-chain link in both root and repeater
+     * modes, matching the source of firmware_relay_timer_seconds.
+     * Only used by host when operating in Repeater mode.
+     */
+    A_UINT32 firmware_relay_timer_sub_seconds;
+
+    /*
+     * Firmware-configured HW link limit (MAX_HW_MLO_LINKS), no greater than
+     * MLO_SHMEM_MAX_HW_LINKS. Entries at or above this limit are unused.
+     * snapshot_valid_link_bmap identifies valid snapshots.
+     */
+    A_UINT32 max_hw_mlo_links;
+
+    /*
+     * hw_link_id bitmap of the links that published a snapshot in the completed
+     * relay round. Cleared at round start; set before
+     * firmware_relay_completed_sequence_id.
+     */
+    A_UINT32 snapshot_valid_link_bmap;
+
+    /*
+     * Per-link firmware timer snapshots, indexed by hw_link_id.
+     * On Time-Sync Master, values are captured on a PPS by this HW link.
+     * On slave, timers are read on the HWMLO pulse delay INT.
+     * relay_sequence_id is written last per entry and commits the timer values.
+     *
+     * Host: read the started and completed sequence IDs. Continue only if they
+     * match, are non-zero, and differ from host_consumed_sequence_id.
+     * Save the matching ID, then read snapshot_valid_link_bmap and the entries
+     * for its set bits.
+     */
+    struct {
+        A_UINT32 pps_latched_seconds;
+        A_UINT32 pps_latched_subseconds;
+        A_UINT32 pps_latched_live_timer_low;
+        A_UINT32 pps_latched_live_timer_high;
+        A_UINT32 relay_sequence_id;
+    } link_snapshot[MLO_SHMEM_MAX_HW_LINKS];
+
+
+    /* Set by FW via a WMI msg and stores whether AP is operating in
+     * a rootAP or repeater mode. This is used primarily in repeater mode
+     * when a master crashes and the new master has to be created to generate
+     * OUT PPS.
+     */
+    A_UINT32 tsync_role; /* refer to wmi_tsync_role_t */
+
+    /* ---------- Host-updated fields (firmware reads) ---------- */
+
+    /*
+     * Host writes host_*, nss_* and host_consumed_sequence_id.
+     * Firmware logs the timer values and uses host_consumed_sequence_id
+     * to allow the next debug snapshot round.
+     */
+
+    /*
+     * WLAN host timer values for the unified time view, written by host.
+     * Coarse correction uses the host_seconds value in the QMI request.
+     * These are use to be put in snapshot view.
+     */
+    A_UINT32 host_seconds;
+    A_UINT32 host_sub_seconds;
+
+    /*
+     * NSS clock values for the unified time view, written by host.
+     */
+    A_UINT32 nss_seconds;
+    A_UINT32 nss_sub_seconds;
+
+    /*
+     * Host writes this after the application consumes a complete debug
+     * snapshot. Firmware starts the next round only when the started,
+     * completed, and consumed IDs match.
+     */
+    A_UINT32 host_consumed_sequence_id;
+
+    /* ---------- Firmware-updated control (host WMI) ---------- */
+
+    /*
+     * Host controls this flag with WMI_MLO_SET_UNIFIED_TIME_VIEW_DEBUG_CMDID.
+     * Firmware stores the value here and uses it to enable or disable
+     * per-link snapshots for unified time view debugging.
+     */
+    A_UINT32 unified_time_view_debug_enabled;
+
+} mlo_glb_relay_time_snapshot_control;
+
+A_COMPILE_TIME_ASSERT(check_mlo_glb_relay_time_snapshot_control_size,
+        (((sizeof(mlo_glb_relay_time_snapshot_control) %
+           sizeof(A_UINT64)) == 0)));
+
+
 /** Helper macro for params GET/SET of mlo_glb_h_shmem */
 #define MLO_SHMEM_GLB_H_SHMEM_PARAM_MINOR_VERSION_GET(major_minor_version) MLO_SHMEM_GET_BITS(major_minor_version, 0, 16)
 #define MLO_SHMEM_GLB_H_SHMEM_PARAM_MINOR_VERSION_SET(major_minor_version, value) MLO_SHMEM_SET_BITS(major_minor_version, 0, 16, value)
@@ -1873,6 +2031,7 @@ typedef struct {
  *  mlo_glb_rx_reo_snapshot_info reo_snapshot;
  *  mlo_glb_link_info glb_info;
  *  mlo_glb_chip_crash_info crash_info;
+ *  mlo_glb_relay_time_snapshot_control relay_time_snapshot_control;
  */
 } mlo_glb_h_shmem;
 
