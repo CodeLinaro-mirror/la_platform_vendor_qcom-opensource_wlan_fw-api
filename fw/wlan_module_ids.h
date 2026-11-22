@@ -158,46 +158,47 @@ typedef enum {
   WLAN_MODULE_P2P_R2,                   /* 0x75 */
   WLAN_MODULE_SYSSW,                    /* 0x76 */
 
-  /* HDL MODULE IDS */
-  WLAN_MODULE_PHYLIB_RXDCOCAL,          /* 0x77 */
-  WLAN_MODULE_PHYLIB_COMBCAL,           /* 0x78 */
-  WLAN_MODULE_PHYLIB_TPCCAL,            /* 0x79 */
-  WLAN_MODULE_PHYLIB_BBFILTCAL,         /* 0x7a */
-  WLAN_MODULE_PHYLIB_PKTDETCAL,         /* 0x7b */
-  WLAN_MODULE_PHYLIB_PAPRDCAL,          /* 0x7c */
-  WLAN_MODULE_PHYLIB_NFCAL,             /* 0x7d */
-  WLAN_MODULE_PHYLIB_ADCCAL,            /* 0x7e */
-  WLAN_MODULE_PHYLIB_DACCAL,            /* 0x7f */
-  WLAN_MODULE_PHYLIB_PALCAL,            /* 0x80 */
-  WLAN_MODULE_PHYLIB_RXGAINCAL,         /* 0x81 */
-  WLAN_MODULE_PHYLIB_CALUTILS,          /* 0x82 */
-  WLAN_MODULE_PHYLIB_PHYRESET,          /* 0x83 */
-  WLAN_MODULE_PHYLIB_RFACONFIG,         /* 0x84 */
-  WLAN_MODULE_PHYLIB_SETCHAINMASK,      /* 0x85 */
-  WLAN_MODULE_PHYLIB_SETXBAR,           /* 0x86 */
-  WLAN_MODULE_PHYLIB_M3,                /* 0x87 */
-  WLAN_MODULE_PHYLIB_COMMON,            /* 0x88 */
-  WLAN_MODULE_PHYLIB_SPURMITT,          /* 0x89 */
-  WLAN_MODULE_PHYLIB_RTT,               /* 0x8a */
-  WLAN_MODULE_PHYLIB_FTPG,              /* 0x8b */
-  WLAN_MODULE_PHYLIB_RSTCAL,            /* 0x8c */
-  WLAN_MODULE_PHYLIB_RXBBFCAL,          /* 0x8d */
-  WLAN_MODULE_PHYLIB_TIADCCAL,          /* 0x8e */
-  WLAN_MODULE_PHYLIB_IM2CAL,            /* 0x8f */
-  WLAN_MODULE_PHYLIB_PACCAL,            /* 0x90 */
-  WLAN_MODULE_PHYLIB_PDCCAL,            /* 0x91 */
-  WLAN_MODULE_PHYLIB_SPURCAL,           /* 0x92 */
-  WLAN_MODULE_PHYLIB_PHYDBG,            /* 0x93 */
-  WLAN_MODULE_PHYLIB_RRI,               /* 0x94 */
-  WLAN_MODULE_PHYLIB_SSCAN,             /* 0x95 */
-  /*
-   * The PHYLIB_SSCAN and TIME_SYNC module IDs are used in disjoint
-   * FW instances, so the same module ID can be used for both purposes.
-   * (But note that the PHYLIB_SSCAN module ID will anyway imminently be
-   * moved to use a different value.)
+  /* HDL GROUP MODULE IDS (phyLog4) */
+  /* PHYLIB_CAL_RX:
+   * RXDCOCAL, NFCAL, ADCCAL, RXGAINCAL, RXBBFCAL, TIADCCAL, IM2CAL, SPURCAL
    */
-  WLAN_MODULE_TIME_SYNC = 0x95,         /* 0x95 */
+  WLAN_MODULE_PHYLIB_CAL_RX,            /* 0x77 */
+  /* PHYLIB_CAL_TX:
+   * TPCCAL, BBFILTCAL, DACCAL, CALUTILS, RSTCAL, PDCCAL
+   */
+  WLAN_MODULE_PHYLIB_CAL_TX,            /* 0x78 */
+  WLAN_MODULE_PHYLIB_PAPRD,             /* 0x79 */ /* PAPRDCAL */
+  WLAN_MODULE_PHYLIB_CAL_RELIABILITY,   /* 0x7a */ /* CALRELIABILITY */
+  /* PHYLIB_PHY_CTRL:
+   * PHYRESET, SETCHAINMASK, SETXBAR, M3, COMMON
+   */
+  WLAN_MODULE_PHYLIB_PHY_CTRL,          /* 0x7b */
+  WLAN_MODULE_PHYLIB_RFA,               /* 0x7c */ /* RFACONFIG */
+  WLAN_MODULE_PHYLIB_PKT_DET,           /* 0x7d */ /* PKTDETCAL */
+  WLAN_MODULE_PHYLIB_SPUR_MITI,         /* 0x7e */ /* SPURMITT */
+  WLAN_MODULE_PHYLIB_RTT,               /* 0x7f */ /* RTT */
+  WLAN_MODULE_PHYLIB_RRI,               /* 0x80 */ /* RRI */
+  WLAN_MODULE_PHYLIB_FTPG,              /* 0x81 */ /* FTPG */
+  WLAN_MODULE_PHYLIB_PHYDBG,            /* 0x82 */ /* PHYDBG */
+  WLAN_MODULE_PHYLIB_SSCAN,             /* 0x83 */ /* SSCAN */
+  WLAN_MODULE_PHYLIB_FDMT,              /* 0x84 */ /* COMBCAL */
+  /*
+   * Retired individual HDL IDs are intentionally removed; phyLog4 uses
+   * only the grouped IDs above.
+   */
 
+  WLAN_MODULE_ID_RSVD1,                 /* 0x85 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD2,                 /* 0x86 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD3,                 /* 0x87 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD4,                 /* 0x88 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD5,                 /* 0x89 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD6,                 /* 0x90 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD7,                 /* 0x91 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD8,                 /* 0x92 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD9,                 /* 0x93 */ /* available for reuse */
+  WLAN_MODULE_ID_RSVD10,                /* 0x94 */ /* available for reuse */
+
+  WLAN_MODULE_TIME_SYNC,                /* 0x95 */
   WLAN_MODULE_UHR,                      /* 0x96 */
   WLAN_MODULE_USD,                      /* 0x97 */
   WLAN_MODULE_C2C,                      /* 0x98 */
