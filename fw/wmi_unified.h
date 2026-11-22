@@ -41519,6 +41519,7 @@ typedef enum {
 } WMI_PDEV_RATE_IDX;
 
 #define WMI_MAX_SLEEP_LEVELS 5
+#define WMI_MAX_RX_LISTENING_LEVELS 8
 
 typedef struct {
     A_UINT32 tlv_header;/* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_pdev_tx_rate_info */
@@ -41580,6 +41581,11 @@ typedef struct {
     /* Number of sleep levels being sent to the host */
     A_UINT32 sleep_levels_num;
     A_UINT32 sleep_time_per_levels[WMI_MAX_SLEEP_LEVELS]; /* ms */
+
+    /* Number of rx listening levels */
+    A_UINT32 rx_listening_levels_num;
+    /* Rx listening duration in each level (unit: ms) */
+    A_UINT32 rx_listening_time_per_levels[WMI_MAX_RX_LISTENING_LEVELS];
 } wmi_pdev_power_stats_info;
 
 typedef struct {
