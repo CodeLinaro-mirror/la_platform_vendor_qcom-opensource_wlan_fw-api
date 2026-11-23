@@ -5822,7 +5822,13 @@ typedef struct {
                 enable_nan_ofld_mode: 1,
                 /* disable/enable temporal IOT mode */
                 enable_temporal_iot_mode: 1,
-                reserved2: 22;
+                /**
+                 * Provided by driver via WMI_INIT_CMD to control device-level
+                 * ranging support.
+                 * FW will use this to advertise ranging capabilities.
+                 */
+                disable_nan_ranging_support: 1,
+                reserved2: 21;
         };
     };
 
@@ -5860,6 +5866,10 @@ typedef struct {
 #define WMI_RSRC_CFG_NAN_CONFIG_ENABLE_NAN_TEMPORAL_IOT_MODE_SET(word32, value) \
     WMI_SET_BITS(word32, 9, 1, value)
 
+#define WMI_RSRC_CFG_NAN_CONFIG_DISABLE_NAN_RANGING_SUPPORT_GET(word32) \
+    WMI_GET_BITS(word32, 10, 1)
+#define WMI_RSRC_CFG_NAN_CONFIG_DISABLE_NAN_RANGING_SUPPORT_SET(word32, value) \
+    WMI_SET_BITS(word32, 10, 1, value)
 
 /*
  * WMI_NAN_DISC_COOKIE_GET / WMI_NAN_DISC_COOKIE_SET
@@ -41519,6 +41529,7 @@ typedef enum {
 } WMI_PDEV_RATE_IDX;
 
 #define WMI_MAX_SLEEP_LEVELS 5
+#define WMI_MAX_RX_LISTENING_LEVELS 8
 
 typedef struct {
     A_UINT32 tlv_header;/* TLV tag and len; tag equals WMITLV_TAG_STRUC_wmi_pdev_tx_rate_info */
@@ -41580,6 +41591,11 @@ typedef struct {
     /* Number of sleep levels being sent to the host */
     A_UINT32 sleep_levels_num;
     A_UINT32 sleep_time_per_levels[WMI_MAX_SLEEP_LEVELS]; /* ms */
+
+    /* Number of rx listening levels */
+    A_UINT32 rx_listening_levels_num;
+    /* Rx listening duration in each level (unit: ms) */
+    A_UINT32 rx_listening_time_per_levels[WMI_MAX_RX_LISTENING_LEVELS];
 } wmi_pdev_power_stats_info;
 
 typedef struct {
