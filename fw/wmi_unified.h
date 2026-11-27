@@ -50016,6 +50016,12 @@ typedef struct {
     A_UINT32 manual_conf;
     /* DL data-drain duration in milliseconds */
     A_UINT32 dl_data_drain;
+    /* tap_mld_address:
+     * MLD MAC address of the target AP (TAP).
+     * Valid only when manual_conf BIT 1 (tunnel / neighbor AP probing) is
+     * set; ignored (and expected to be zero) when that bit is clear.
+     */
+    wmi_mac_addr tap_mld_address;
 } wmi_roam_smd_config_cmd_fixed_param;
 
 typedef enum {
