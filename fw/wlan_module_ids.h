@@ -190,8 +190,8 @@ typedef enum {
   WLAN_MODULE_PHYLIB_PHYDBG,            /* 0x93 */
   WLAN_MODULE_PHYLIB_RRI,               /* 0x94 */
   WLAN_MODULE_PHYLIB_SSCAN,             /* 0x95 */
-  WLAN_MODULE_PHYLIB_RSVD,              /* 0x96 */
 
+  WLAN_MODULE_UHR,                      /* 0x96 */
   WLAN_MODULE_USD,                      /* 0x97 */
   WLAN_MODULE_C2C,                      /* 0x98 */
   WLAN_MODULE_VBSS,                     /* 0x99 */
