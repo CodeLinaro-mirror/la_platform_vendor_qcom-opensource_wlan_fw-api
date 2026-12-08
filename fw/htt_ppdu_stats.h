@@ -424,7 +424,16 @@ enum HTT_STATS_FTYPE {
     HTT_STATS_FTYPE_SGEN_BE_MU_BRP,
     HTT_STATS_FTYPE_SGEN_BE_MU_RTS,
     HTT_STATS_FTYPE_SGEN_BE_MU_BSRP,
-    HTT_STATS_FTYPE_MAX,
+    HTT_STATS_FTYPE_SGEN_BN_NDPA,
+    HTT_STATS_FTYPE_SGEN_BN_NDP,
+    HTT_STATS_FTYPE_SGEN_BN_MU_TRIG,
+    HTT_STATS_FTYPE_SGEN_BN_MU_BAR,
+    HTT_STATS_FTYPE_SGEN_BN_MU_BRP,
+    HTT_STATS_FTYPE_SGEN_BN_MU_RTS,
+    HTT_STATS_FTYPE_SGEN_BN_MU_BSRP,
+    HTT_STATS_FTYPE_SGEN_BN_MU_BSRP_NTB,
+
+    HTT_STATS_FTYPE_MAX
 };
 typedef enum HTT_STATS_FTYPE HTT_STATS_FTYPE;
 
@@ -1000,14 +1009,18 @@ typedef struct {
      * BIT [15 :  0] - obss_dur_us reports the remaining OBSS dur when
      *                 this FES started OTA.
      * BIT [16 : 16] - oprim indicates M/O primary FES.
-     * BIT [31 : 17] - reserved
+     * BIT [19 : 17] - nb_users_in_wb_ppdu_info: classification for the
+     *                 NB-in-WB-PPDU feature (DSO / DSO Pro /
+     *                 Mixed STA BW OFDMA / Mixed STA BW & Gen OFDMA / None).
+     * BIT [31 : 20] - reserved
      */
     union {
         A_UINT32 reserved__oprim__obss_dur;
         struct {
             A_UINT32 obss_dur_us: 16,
                      oprim:        1,
-                     reserved4:   15;
+                     nb_users_in_wb_ppdu_info: 3,
+                     reserved4:   12;
         };
     };
 } htt_ppdu_stats_common_tlv;
@@ -1339,7 +1352,8 @@ typedef struct {
              chain_enable_bits          :  8,
              is_smart_ulofdma_basic_trig:  1,
              is_primary_link_peer       :  1,
-             reserved2                  : 14;
+             dso_subband                :  1,
+             reserved2                  : 13;
 
     /*
      * Transmit powers (signed values packed into unsigned bitfields)
@@ -1405,6 +1419,15 @@ typedef struct {
      * correspond to the default UDP msduq.
      */
     A_UINT32 msduq_bitmap;
+
+    /* Aggregate MSDUQ counts for the last monitor cycle for this TID.
+     * enqueue_count: total MSDUs enqueued across all MSDUQs for this TID
+     * dequeue_count: total MSDUs successfully sent
+     * drop_count   : total MSDUs dropped
+     */
+    A_UINT32 enqueue_count;
+    A_UINT32 dequeue_count;
+    A_UINT32 drop_count;
 } htt_ppdu_stats_user_common_tlv;
 
 #define HTT_PPDU_STATS_USER_RATE_TLV_TID_NUM_M     0x000000ff
@@ -2144,6 +2167,9 @@ typedef struct {
      * BIT [ 11:   8 ]   :- bw
      * BIT [ 15:   12]   :- nss  NSS 1,2, ...8
      * BIT [ 19:   16]   :- mcs
+     *                      NOTE: This 4-bit field is extended (on the MSb side)
+     *                      by the below 1-bit mcs_ext field, resulting in a
+     *                      5-bit MCS value, stored in a segmented manner.
      * BIT [ 23:   20]   :- preamble
      * BIT [ 27:   24]   :- gi - HTT_PPDU_STATS_GI
      * BIT [ 28:   28]   :- dcm
@@ -2173,18 +2199,20 @@ typedef struct {
     };
 
     /* Note: resp_rate_info is only valid for if resp_type is UL
-     * BIT [ 1 :   0 ]   :- ltf_size
-     * BIT [ 2 :   2 ]   :- stbc
-     * BIT [ 3 :   3 ]   :- he_re (range extension)
-     * BIT [ 7 :   4 ]   :- reserved3
-     * BIT [ 11:   8 ]   :- bw
-     * BIT [ 15:   12]   :- nss  NSS 1,2, ...8
-     * BIT [ 19:   16]   :- mcs
-     * BIT [ 23:   20]   :- preamble
-     * BIT [ 27:   24]   :- gi
-     * BIT [ 28:   28]   :- dcm
-     * BIT [ 29:   29]   :- ldpc
-     * BIT [ 31:   30]   :- resp_ppdu_type - HTT_PPDU_STATS_RESP_PPDU_TYPE
+     * BIT [ 1 :0 ] :- ltf_size
+     * BIT [ 2 :2 ] :- stbc
+     * BIT [ 3 :3 ] :- he_re (range extension)
+     * BIT [ 4 :4 ] :- resp_2xldpc
+     *                 (UL TB PPDU used 2xLDPC, valid for 11BN/UHR only)
+     * BIT [ 7 :5 ] :- reserved3
+     * BIT [ 11:8 ] :- bw
+     * BIT [ 15:12] :- nss  NSS 1,2, ...8
+     * BIT [ 19:16] :- mcs
+     * BIT [ 23:20] :- preamble
+     * BIT [ 27:24] :- gi
+     * BIT [ 28:28] :- dcm
+     * BIT [ 29:29] :- ldpc
+     * BIT [ 31:30] :- resp_ppdu_type - HTT_PPDU_STATS_RESP_PPDU_TYPE
      */
     union {
         A_UINT32 resp_rate_info;
@@ -2192,7 +2220,8 @@ typedef struct {
             A_UINT32 resp_ltf_size:           2,
                      resp_stbc:               1,
                      resp_he_re:              1,
-                     reserved3:               4,
+                     resp_2xldpc:             1,
+                     reserved3:               3,
                      resp_bw:                 4,
                      resp_nss:                4,
                      resp_mcs:                4,
@@ -2212,13 +2241,16 @@ typedef struct {
      * BIT 17      :- flag to show is_min_rate
      * BIT 18      :- flag showing whether PPDU is transmitted with 2xLDPC
      * BIT 19      :- flag showing whether PPDU is transmitted with NPCA enabled
+     * BIT 20      :- mcs_ext: 5th bit (MSb) of MCS, extends the above 4-bit
+     *                mcs field to create a 5-bit MCS value
      */
     A_UINT32 punc_pattern_bitmap: 16,
              extra_eht_ltf:        1,
              is_min_rate:          1,
              is_2xldpc:            1,
              is_npca_enabled:      1,
-             reserved4:           12;
+             mcs_ext:              1,
+             reserved4:           11;
 } htt_ppdu_stats_user_rate_tlv;
 
 #define HTT_PPDU_STATS_USR_RATE_VALID_M     0x80000000
@@ -2624,8 +2656,9 @@ typedef struct {
         /* older names */
         A_UINT32 resp_type_is_ampdu__short_retry__long_retry;
         A_UINT32 resp_type__is_ampdu__short_retry__long_retry__mprot_type__rts_success__rts_failure;
-        /* newest name */
         A_UINT32 resp_type__is_ampdu__short_retry__long_retry__mprot_type__rts_success__rts_failure__pream_punc_tx;
+        /* newest name */
+        A_UINT32 resp_type__is_ampdu__short_retry__long_retry__mprot_type__rts_success__rts_failure__pream_punc_tx__num_start_prot_tlvs;
         struct { /* bitfield names */
             A_UINT32 long_retries:               4,
                      short_retries:              4,
@@ -2635,7 +2668,9 @@ typedef struct {
                      rts_success:                1,
                      rts_failure:                1,
                      pream_punc_tx:              1,
-                     reserved0:                 13;
+                     /* per-FES START_PROT TLV count (0-3) */
+                     num_start_prot_tlvs:        3,
+                     reserved0:                 10;
         };
     };
 
@@ -2681,7 +2716,9 @@ typedef struct {
              sw_rts_success:    1,
              sw_rts_failure:    1,
              cts_rcvd_diff_bw:  1,
-             reserved2:        28;
+             urrn_warning_type: 1,
+             mpdu_underrun_cnt: 16,
+             reserved2:        11;
 
     /*
      * Max rates configured per BW:
@@ -2693,6 +2730,10 @@ typedef struct {
      * hw protection frame's FES duration in micro seconds.
      */
     A_UINT32 hw_prot_dur_us;
+
+    A_UINT32 num_eof_delim;
+
+    A_UINT32 num_null_delim;
 } htt_ppdu_stats_user_cmpltn_common_tlv;
 
 #define HTT_PPDU_STATS_USER_CMPLTN_BA_BITMAP_TLV_TID_NUM_M     0x000000ff

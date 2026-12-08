@@ -190,8 +190,8 @@ typedef enum {
   WLAN_MODULE_PHYLIB_PHYDBG,            /* 0x93 */
   WLAN_MODULE_PHYLIB_RRI,               /* 0x94 */
   WLAN_MODULE_PHYLIB_SSCAN,             /* 0x95 */
-  WLAN_MODULE_PHYLIB_RSVD,              /* 0x96 */
 
+  WLAN_MODULE_UHR,                      /* 0x96 */
   WLAN_MODULE_USD,                      /* 0x97 */
   WLAN_MODULE_C2C,                      /* 0x98 */
   WLAN_MODULE_VBSS,                     /* 0x99 */
@@ -199,6 +199,7 @@ typedef enum {
   WLAN_MODULE_ASD,                      /* 0x9b */
   WLAN_MODULE_ENERGY_MGMT,              /* 0x9c */
   WLAN_MODULE_SMD,                      /* 0x9d */
+  WLAN_MODULE_MAPC,                     /* 0x9e */
 
   WLAN_MODULE_ID_MAX,
   WLAN_MODULE_ID_INVALID = WLAN_MODULE_ID_MAX,
