@@ -867,6 +867,72 @@ typedef  enum  {
      */
     WMI_SERVICE_SKIP_PMK_MATCH_DELETE_SUPPORT = 522,
 
+    /* FW supports security profile configuration (802.11bn) */
+    WMI_SERVICE_SECURITY_PROFILE_SUPPORT = 523,
+
+    /*
+     * FW supports MLO reconfig-recovery mode —
+     * chip crash handled via ML-reconfig sequence
+     */
+    WMI_SERVICE_MLO_RECOVERY_RECONFIG_SUPPORT = 524,
+
+    /** FW supports NAN ranging in CFG offload mode:
+     *  - Discovery-based ranging (triggered on NAN disc match)
+     *  - Periodic ranging (ranging_interval_ms in disc service req)
+     *  - Request-based ranging (WMI_RTT_PEER_MEAS_REQ_CMDID on NAN vdev)
+     *  Uses wmi_nan_disc_ranging_config_param TLV in
+     *  WMI_NAN_DISC_SERVICE_REQUEST_CMDID for disc/periodic ranging.
+     *  Uses existing WMI_RTT_PEER_MEAS_* for request-based ranging. */
+    WMI_SERVICE_NAN_RANGING_OFFLOAD_SUPPORT = 525,
+
+    /* FW supports TX utilization-based thermal throttling */
+    WMI_SERVICE_UTIL_BASED_THROTTLING = 526,
+
+    /*
+     * Indicates FW applies RSSI linearity and thermal corrections
+     * from ucode per packet TLV. Host should follow the same and use only
+     * nf_hw_dbm from WMI_PDEV_RSSI_DBM_CONVERSION_PARAMS_INFO_EVENTID.
+     */
+    WMI_SERVICE_RSSI_LINEARITY_AND_THERM_CORRECTIONS = 527,
+    /*
+     * Indicates FW does Jacobian Log-Domain Combining, EWMA_wt8 and
+     * MAX(nf_hw_dbm) for RSSI computation. Host to follow the same recipe.
+     */
+    WMI_SERVICE_RSSI_DBADD_EWMA_MAXNF = 528,
+    /*
+     * Indicate FW support for PASSTHRU VDEV AMSDU
+     */
+    WMI_SERVICE_PASSTHRU_VDEV_AMSDU_SUPPORT = 529,
+    /*
+     * Indicates FW can split a WMI_AFC_EVENTID power response across multiple
+     * WMI_AFC_EVENTID messages, each carrying a trailing
+     * wmi_afc_event_meta_data TLV. FW only fragments when the host also sets
+     * WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT in
+     * host_service_flags.
+     */
+    WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT = 530,
+    /*
+     * Indicates FW supports host TX of unicast robust management frames
+     * without host-reserved crypto header and MIC space in the frame
+     * submitted through WMI_MGMT_TX_SEND_CMDID.
+     * Host must set the Protected bit when PMF protection is required
+     * and provide the plaintext frame body immediately after the MAC
+     * header, without crypto header or MIC placeholders in frame_len.
+     * FW/HW inserts the crypto header and generates the MIC.
+     */
+    WMI_SERVICE_MGMT_TX_PMF_FW_CRYPTO_HDR_MIC = 531,
+
+    /*
+     * Indicates FW support for No peer disconnect while
+     * the corresponding chip is bypassed.
+     */
+    WMI_SERVICE_WSI_REMAP_NO_PEER_DISCONNECT_SUPPORT = 532,
+
+     /*
+      * Indicates FW support for WSI remap 2->1
+      */
+    WMI_SERVICE_WSI_REMAP_2_TO_1_SUPPORT = 533,
+
 
     WMI_MAX_EXT2_SERVICE
 
